@@ -1,0 +1,30 @@
+101 RCDATA "assets/Library.bin"
+102 RCDATA "assets/NotoSans.ttf"
+103 RCDATA "assets/Semibold.ttf"
+104 RCDATA "assets/Solid.ttf"
+105 RCDATA "build/PreviewVS.bin"
+106 RCDATA "build/PreviewPS.bin"
+
+107 RCDATA "assets/Studio.bin"
+
+#ifdef HEXSYNC_CUSTOM_AVATAR
+108 RCDATA "assets/Avatar.jpg"
+#else
+108 RCDATA "assets/Hexsync.png"
+#endif
+109 RCDATA "assets/Detach.png"
+110 RCDATA "assets/StudioDetails.bin"
+111 RCDATA "assets/Esp.bin"
+112 RCDATA "build/GlowVS.bin"
+113 RCDATA "build/GlowX.bin"
+114 RCDATA "build/GlowY.bin"
+115 RCDATA "assets/Pairing.bin"
+116 RCDATA "assets/Gloves.bin"
+117 RCDATA "assets/Porcelain.bin"
+118 RCDATA "assets/Weave.bin"
+119 RCDATA "assets/GloveMotion.bin"
+120 RCDATA "assets/Exhibit.bin"
+121 RCDATA "assets/Skies.bin"
+122 RCDATA "assets/Textile.bin"
+123 RCDATA "assets/Finishes.bin"
+1 ICON "assets/Hexsync.ico"

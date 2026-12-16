@@ -1,0 +1,16 @@
+/build/
+/Release/
+/.vs/
+*.zip
+*.dat
+*.dat.*
+*.log
+
+# The art pack ships separately on GitHub Releases.
+/assets/*
+!/assets/Hexsync.ico
+!/assets/Hexsync.png
+!/assets/Hexsync.svg
+!/assets/NotoSans.ttf
+!/assets/Semibold.ttf
+!/assets/Solid.ttf

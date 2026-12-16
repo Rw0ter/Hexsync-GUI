@@ -1,0 +1,52 @@
+{
+  "folders": [
+    {
+      "name": "Hexsync",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "search.exclude": {
+      "build/**": true,
+      "assets/*.bin": true
+    },
+    "files.watcherExclude": {
+      "**/build/**": true
+    },
+    "C_Cpp.default.cppStandard": "c++23",
+    "C_Cpp.default.includePath": [
+      "${workspaceFolder}",
+      "${workspaceFolder}/src",
+      "${workspaceFolder}/third_party/imgui",
+      "${workspaceFolder}/third_party/imgui/backends"
+    ],
+    "C_Cpp.default.defines": [
+      "UNICODE",
+      "_UNICODE",
+      "NOMINMAX"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Build Hexsync",
+        "type": "process",
+        "command": "${env:ComSpec}",
+        "args": [
+          "/d",
+          "/c",
+          "build.cmd"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": "$msCompile",
+        "group": {
+          "kind": "build",
+          "isDefault": true
+        }
+      }
+    ]
+  }
+}
