@@ -151,3 +151,20 @@ The following split is the most defensible architecture boundary from the bounde
 | Opaque model or preview references | ResourceSystem preload, model and mesh handles, particle and material lookup | inferred, with model or mesh lifetime still unverified |
 
 The local implementation may keep its existing D3D11 and file providers behind these interfaces. This is an architectural recommendation, not a claim about the current reference ABI.
+
+## Fresh Present and resource-lifecycle revalidation
+
+A second bounded IDA MCP pass on the same IDB (`neverlose.dll`, image base `0x180000000`) refined the render boundary.
+
+- `sub_1803C93F0` at VA `0x1803C93F0` reads swap-chain vtable entries at `qword_180CD1E40 + 0x40` and `+ 0x68`. These are the 8-byte entries for `IDXGISwapChain::Present` slot 8 and `ResizeBuffers` slot 13. It installs callbacks `sub_1801CEBD0` (`0x1801CEBD0`) and `sub_1801CF050` (`0x1801CF050`) through `sub_180428DF0` and enables them through `sub_1804293B0`.
+- The Present callback increments `dword_180CD1AA0`, initializes the renderer through `sub_180363B60` or the preview path `sub_180362920`, installs the WndProc callback `sub_1801CD870` with `SetWindowLongPtrA`, updates menu/cursor state, and calls the original Present target `qword_180CD1AF0` at call sites `0x1801CEC05` and `0x1801CEFF8`.
+- The ResizeBuffers callback at `0x1801CF050` releases scene and D3D resources through `sub_180386030`, destroys the ImGui backend through `sub_180363E70`, calls the original `qword_180CD1B98` at `0x1801CF096`, then decrements the in-flight counter. `sub_180386030` releases the retained COM-like objects through vtable slot `+16` and clears associated state under a mutex.
+- OMSetRenderTargets wrappers at `0x1803BE490`, `0x1803BE540`, `0x1803BE5D0`, and `0x1803BE680` share the same in-flight counter and optionally process up to eight render targets through `sub_1803BA710` before forwarding to the original target.
+
+This confirms the host-owned Present, ResizeBuffers, WndProc, and render-target interception boundary. It still does not establish a direct `ImGui::Render` call in the hook path or prove the complete unload order for every retained resource. The portable split therefore remains a host adapter for hooks, device/context, resize, and submission, with the UI core consuming normalized frame and input services.
+
+### Confirmed unload ordering
+
+`sub_1801D07D0` at VA `0x1801D07D0` provides a concrete host teardown sequence. It stops worker activity, restores the old WndProc with `SetWindowLongPtrA` at `0x1801D0EE9`, disables MinHook callbacks through `sub_1804293B0(0, 0)` at `0x1801D0F61`, and waits for `dword_180CD1AA0` to reach zero for approximately 3000 ms. It then disables and removes the OMSetRenderTargets hook, calls `sub_180386030` at `0x1801D16FD` to release D3D scene resources, releases the remaining COM-like references, clears cursor clipping, and calls `sub_180363F00` at `0x1801D18AC` for global ImGui/resource teardown. The final block frees the tracked allocations under the `dword_1811118C8` lock.
+
+The ordering confirms that host hooks and in-flight calls must be quiesced before renderer resources and global UI resources are released. The local `RuntimeCleanup` now provides exception-safe offline cleanup, while a future host adapter should preserve this quiescence rule around injected callbacks.

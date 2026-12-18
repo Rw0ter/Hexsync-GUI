@@ -187,3 +187,19 @@ The caller `0x1803C93F0` is a non-returning worker entry. The decompiler confirm
 `sub_1801CF6D0` (`0x1801cf6d0`, 3894 bytes), also called by the startup worker `0x1803C93F0`, resolves optional input and game callbacks. Confirmed names include `GetRawInputData`, `GetRawInputBuffer`, `is_glowing`, `get_glow_color`, `create_move`, `input_view_sync`, and `generate_primitives`. Each callback is installed through a common resolver `sub_1801D0610`, which receives a descriptive name, candidate address, replacement function, and storage slot. On failure the corresponding slot is cleared instead of leaving a stale pointer.
 
 This is a useful pattern for the local project. If game-integrated input is ever added, use a typed `HookSlot<T>` with an explicit `resolve/install/clear` result and keep the fallback path valid. The offline build should continue to route all input through Win32/ImGui event queues, as it does today.
+
+## Addendum from the fresh bounded IDA pass
+
+The hook boundary is now partially resolved. `sub_1803C93F0` installs `Present` slot 8 and `ResizeBuffers` slot 13 callbacks through `sub_180428DF0` and `sub_1804293B0`. `sub_1801CEBD0` initializes the renderer and WndProc path before forwarding to `qword_180CD1AF0`. `sub_1801CF050` releases scene resources and the ImGui backend, calls `qword_180CD1B98`, and restores the in-flight counter. OMSetRenderTargets wrappers at `0x1803BE490`, `0x1803BE540`, `0x1803BE5D0`, and `0x1803BE680` form the render-target interception path. A direct `ImGui::Render` call is still not established, so the report does not claim a complete native frame endpoint.
+
+## Configuration serializer and autosave revalidation
+
+A bounded configuration pass confirmed the file path, schema gate, field registry, and atomic replacement sequence.
+
+- `sub_1800F25E0` at VA `0x1800F25E0` builds `C:\\neverlose\\configs\\` plus the profile name and `.one` suffix.
+- `sub_1800FCFF0` at VA `0x1800FCFF0` opens that path, requires the `ONE1` header, checks schema/version/size, and rejects incompatible files with the version-mismatch diagnostic.
+- `sub_1800FF4A0` at VA `0x1800FF4A0` registers the config field table. The table includes menu/theme/scales/binds and the `presets_auto_save` field at `0x1800FF8D1`–`0x1800FF8E5`.
+- `sub_180070B90` at VA `0x180070B90` enters the save path and delegates serialization to `sub_1800A04A0`. The serializer uses `sub_18009F1E0` and `sub_1800A0D80`, then finalizes through `sub_18009F850`.
+- `sub_18009F850` writes a temporary file, handles the `.owner` sidecar, and atomically promotes the temporary file with `MoveFileExA` flags `9` (`MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`) at `0x1800A00A2`. Failure removes the temporary file through `DeleteFileA` at `0x1800A00CA`.
+
+This supports a portable configuration boundary with a host-provided root, migration/version policy, and atomic file service. The `presets_auto_save` field is confirmed in the registry, while a direct branch proving its trigger semantics remains unverified. Byte-for-byte equivalence with the local serializer is also unverified.

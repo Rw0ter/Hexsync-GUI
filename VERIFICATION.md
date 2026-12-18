@@ -34,4 +34,4 @@
 
 ## Canonical remote build
 
-After the resource-fetch update and file-ending fix, the canonical remote worktree at `C:\Users\Administrator\Desktop\hexsync-gui-remote-2` built successfully with `cmd /c "set HEX_OUTPUT=Release\Hexsync-Remote.exe&&build.cmd"`. The resulting executable SHA256 is `6C02E9E04F38017109246A71A0ED49ED81C7D56844FFF82E89E68E06F868A77F`. The remote `main` branch is clean and points to commit `adaaec7`.
+After the resource-fetch update and file-ending fix, the canonical remote worktree at `C:\Users\Administrator\Desktop\hexsync-gui-remote-2` built successfully with `cmd /c "set HEX_OUTPUT=Release\Hexsync-Remote.exe&&build.cmd"`. The latest resulting executable SHA256 is `68B51731FF37BB1FF8ECFAE356448A3ACB8487A66FFF29926D801B104DBC1274`. The remote `main` branch is clean and synchronized with `origin/main` after the report commit.
