@@ -301,3 +301,11 @@ A bounded source audit of `src/State/State.cpp` found that `CConfig::Load` start
 The exception path is broader than the normal shutdown path. After `Ui::CreateContext`, `RegisterClassW`, window creation, Win32/DX11 backend setup, graphics initialization, or menu initialization, an exception bypasses the straight-line cleanup at the end of `Run`. The registered class is also not unregistered on a later failure. `wWinMain` catches `std::exception` only to show a message box, does not flush pending configuration, and does not catch unknown exceptions. These are confirmed lifecycle risks independent of the visual UI work.
 
 Source anchors for this audit are `src/State/State.cpp:297` (`Load`), `:394` (`Flush`), `:418` (comparison against `Last`), `:428-429` (`MoveFileExW` and `Last` assignment), and `:143-147` (`AutoSave(bool)`). The initialization and cleanup sequence is at `src/App/Main.cpp:45` and `:53-67`, with straight-line shutdown at `:105-110`.
+
+## Post-refactor reconciliation
+
+The lifecycle warnings in the earlier sections are baseline findings from before the portable-architecture slice. The current source state after commits `2da382e` and `222d2e1` must be read as follows.
+
+- `src/App/Main.cpp` now creates `RuntimeCleanup` before initialization and records each successful phase. Its destructor conditionally flushes configuration, exits the menu preview, shuts down the ImGui backends, destroys the context and window, and unregisters the window class.
+- `src/State/State.cpp` now seeds `Last` with `Serialize()` after a valid load, so an unchanged first periodic flush does not rewrite the file.
+- The IDA observations remain evidence about the reference binary. They do not prove byte-equivalence between the reference and the offline simulator. Exact native `NewFrame`/`Render`/`Present` ownership, complete release ordering, serializer equivalence, model ownership, non-empty spectator states, per-SVG pixel signatures, and exact animation durations remain unverified.

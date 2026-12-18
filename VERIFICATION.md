@@ -31,3 +31,7 @@
 - 所有图标已经接入本地字体和现有资源映射，但尚未对每一枚 Source 2 SVG 做独立逐像素签名。
 - 参考菜单的部分真实动画时长由实测帧间隔推定，报告中的离屏断言覆盖状态和布局，没有宣称每个时间参数都与原项目完全相同。
 - 参考菜单中由用户后续修改的个人配置未纳入离线程序。参考环境中通过 computer-use 创建过的临时配置已按原选中项保留。
+
+## Canonical remote build
+
+After the resource-fetch update and file-ending fix, the canonical remote worktree at `C:\Users\Administrator\Desktop\hexsync-gui-remote-2` built successfully with `cmd /c "set HEX_OUTPUT=Release\Hexsync-Remote.exe&&build.cmd"`. The resulting executable SHA256 is `6C02E9E04F38017109246A71A0ED49ED81C7D56844FFF82E89E68E06F868A77F`. The remote `main` branch is clean and points to commit `222d2e1`.
