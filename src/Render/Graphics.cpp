@@ -37,37 +37,13 @@ void LoadFonts(ImFont *&normal, ImFont *&bold, ImFont *&icon)
     icon = add(104, 18);
 }
 
-void CGraphics::ExchangeTarget(CGraphics &g)
+void CGraphics::Init(HWND hwnd)
 {
-    using std::swap;
-    swap(pComposition, g.pComposition);
-    swap(pTarget, g.pTarget);
-    swap(pVisual, g.pVisual);
-    swap(pChain, g.pChain);
-    swap(pFrame, g.pFrame);
-    swap(pBlur, g.pBlur);
-    swap(pView, g.pView);
-    swap(pMips, g.pMips);
-    swap(pSoft, g.pSoft);
-    swap(iWidth, g.iWidth);
-    swap(iHeight, g.iHeight);
-}
-
-void CGraphics::Init(HWND hwnd, CGraphics *shared)
-{
-    if (shared)
-    {
-        pDevice = shared->pDevice;
-        pContext = shared->pContext;
-    }
-    else
-    {
-        auto create = [&](D3D_DRIVER_TYPE driver) {
-            UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
-            return D3D11CreateDevice(nullptr, driver, nullptr, flags, nullptr, 0, D3D11_SDK_VERSION, &pDevice, nullptr, &pContext);
-        };
-        if (FAILED(create(D3D_DRIVER_TYPE_HARDWARE))) Check(create(D3D_DRIVER_TYPE_WARP));
-    }
+    auto create = [&](D3D_DRIVER_TYPE driver) {
+        UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+        return D3D11CreateDevice(nullptr, driver, nullptr, flags, nullptr, 0, D3D11_SDK_VERSION, &pDevice, nullptr, &pContext);
+    };
+    if (FAILED(create(D3D_DRIVER_TYPE_HARDWARE))) Check(create(D3D_DRIVER_TYPE_WARP));
     ComPtr<IDXGIDevice> dx;
     Check(pDevice.As(&dx));
     ComPtr<IDXGIAdapter> adapter;
@@ -76,26 +52,20 @@ void CGraphics::Init(HWND hwnd, CGraphics *shared)
     Check(adapter->GetParent(IID_PPV_ARGS(&factory)));
     DXGI_SWAP_CHAIN_DESC1 desc{};
     desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-    desc.Width = 32;
-    desc.Height = 32;
     desc.SampleDesc.Count = 1;
     desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     desc.BufferCount = 2;
-    desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-    desc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
-    Check(factory->CreateSwapChainForComposition(pDevice.Get(), &desc, nullptr, &pChain));
-    Check(DCompositionCreateDevice(dx.Get(), IID_PPV_ARGS(&pComposition)));
-    Check(pComposition->CreateTargetForHwnd(hwnd, TRUE, &pTarget));
-    Check(pComposition->CreateVisual(&pVisual));
-    Check(pVisual->SetContent(pChain.Get()));
-    Check(pTarget->SetRoot(pVisual.Get()));
-    Check(pComposition->Commit());
-    if (!shared) InitScene();
+    desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+    Check(factory->CreateSwapChainForHwnd(pDevice.Get(), hwnd, &desc, nullptr, nullptr, &pChain));
+    Check(factory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER));
+    InitScene();
+    pCatalog->Files.emplace("backdrop", Resource(124));
 }
 
 void CGraphics::Resize(int w, int h)
 {
-    if (w < 1 || h < 1 || (w == iWidth && h == iHeight)) return;
+    if (w < 16 || h < 16 || (w == iWidth && h == iHeight)) return;
     iWidth = w;
     iHeight = h;
     pContext->OMSetRenderTargets(0, nullptr, nullptr);

@@ -1,19 +1,45 @@
 #include "UI/Menu.h"
+#include "UI/Pages/PageCatalog.h"
 namespace Ui = ImGui;
 bool CItems::PairedColor(const string &key)
 {
+    if (key.ends_with("/Watermark/Additional Colors") || key.ends_with("/Watermark/CPU Core Colors")) return true;
+    if (key == "3//HUD/Scope Overlay.rgb" || key.ends_with("/Mouse Override/Color")) return true;
+    if (key.starts_with("3//WORLD ESP/Grenades/"))
+        return key.ends_with("Inferno Radius.rgb") || key.ends_with("/Colorize Molotov.rgb") || key.ends_with("/Glow/Color") ||
+               key.ends_with("/Trajectory/Color");
+    if (key.starts_with("3//WORLD ESP/"))
+        return key.ends_with("/Colorize Effects.rgb") || key.ends_with("/Bomb/Defuse Indicator.rgb") || key.ends_with("/Bomb/Defuser.rgb") ||
+               key.ends_with("/Damage/Color");
     return key.ends_with("/Windows/Color") || key.ends_with("/EFFECTS/Sunlight.rgb") || key.ends_with("/EFFECTS/Sky.rgb") ||
            (key.starts_with("1/") && (key.ends_with("/OTHER/Visualize/Hitboxes.rgb") || key.ends_with("/OTHER/Visualize/Recoil.rgb")));
 }
 Color CItems::GradientEnd(const string &key)
 {
+    if (key.ends_with("/Watermark/Additional Colors")) return Rgb(0xff3250);
+    if (key.ends_with("/Watermark/CPU Core Colors")) return Rgb(0xff6e82);
+    if (key == "3//HUD/Scope Overlay.rgb") return Rgb(0xaba1ec);
+    if (key.ends_with("/Mouse Override/Color")) return Rgb(0xc373ff);
+    if (key.starts_with("3//WORLD ESP/Grenades/"))
+    {
+        if (key.ends_with("/Projectile Inferno Radius.rgb")) return Rgb(0xe3f2d2);
+        if (key.ends_with("/Glow/Color") || key.ends_with("/Trajectory/Color")) return Rgb(0xb9a4fa);
+        return Rgb(0x3bbd92);
+    }
+    if (key.starts_with("3//WORLD ESP/")) return Rgb(key.ends_with("/Weapons/Colorize Effects.rgb") ? 0x506ec8 : 0xff3250);
     if (key.ends_with("/EFFECTS/Sunlight.rgb")) return Rgb(0xffffff);
     if (key.ends_with("/EFFECTS/Sky.rgb")) return Rgb(0xfffdfd, 0);
     if (key.ends_with("/OTHER/Visualize/Hitboxes.rgb")) return Rgb(0x64e6ff);
     if (key.ends_with("/OTHER/Visualize/Recoil.rgb")) return Rgb(0xb482ff);
     return key.ends_with("/Windows/Color") ? Rgb(0x78ffac) : Rgb(0xdcd9e5);
 }
-static vector<Setting> EnvironmentRows(const Setting &s)
+Setting SkyboxField(const string &swatchKey)
+{
+    auto field = Choice("Skybox", "Default|Anubis|Aztec|Baggage|Cloudy|Dust 2|Inferno|Italy|Mirage|Nuke|Overpass|Office|Train|Vertigo", 13);
+    field.sKey = swatchKey.substr(0, swatchKey.size() - 4) + "/Skybox";
+    return field;
+}
+vector<Setting> EnvironmentRows(const Setting &s)
 {
     if (!s.sKey.starts_with("map") || !s.sKey.ends_with("/EFFECTS/" + s.sLabel + ".rgb")) return {};
     vector<Setting> rows;
@@ -57,7 +83,7 @@ void CItems::PaintChip(Box r, Color color, float radius, Color end)
         Fill(r, color, radius);
     else
         Gradient(r, color, end, radius);
-    if (transparent) Border(r, radius, Rgb(Light ? 0x17172a : 0xffffff, 52));
+    if (transparent) Border(r, radius, Themed(Rgb(0xffffff, 52), Rgb(0x17172a, 52)));
 }
 void CItems::SwatchAt(Box r, Setting s, bool gradient)
 {
@@ -67,7 +93,10 @@ void CItems::SwatchAt(Box r, Setting s, bool gradient)
     if (Hover(r.In(-5))) Fill(r.In(-5), Rgb(0xffffff, 18), 7);
     bool pair = PairedColor(s.sKey);
     if (pair)
-        PaintChip(r, Value(s), 7, Value({s.sKey + "1", s.sLabel, Swatch, (int)GradientEnd(s.sKey)}));
+    {
+        const auto last = s.sKey.ends_with("/Watermark/CPU Core Colors") ? "2" : "1";
+        PaintChip(r, Value(s), 7, Value({s.sKey + last, s.sLabel, Swatch, (int)GradientEnd(s.sKey)}));
+    }
     else if (gradient)
         PaintChip(r, Value(s), 7, Value({s.sKey + "4", s.sLabel, Swatch, (int)Rgb(0xf0b4ff)}));
     else
@@ -78,15 +107,16 @@ void CItems::SwatchAt(Box r, Setting s, bool gradient)
         float h = s.sLabel == "Log Events" || pair ? 464.f : s.sKey.contains("/ESP Items/") ? 440.f : 416.f;
         bool playerColor = s.sKey.starts_with("2/") && s.sKey.contains(" MODEL/") && !pair;
         if (playerColor) h = 441;
+        if (s.sKey.starts_with("3//WORLD ESP/") || s.sKey.ends_with("/Mouse Override/Color")) h = pair ? 489.f : 441.f;
         auto rows = EnvironmentRows(s);
         if (!rows.empty()) h += 13 + 40.f * (rows.size() - 1);
         if (s.sKey.ends_with("/EFFECTS/Sunlight.rgb"))
             h = 621;
         else if (s.sKey.contains("/EFFECTS/"))
             h = s.sLabel == "Sky" ? 708 : s.sLabel == "Nightmode" ? 533 : s.sLabel == "Fog" ? 619 : s.sLabel == "Vignette" ? 613 : 441;
-        if (s.sKey.ends_with("/Watermark/Additional Colors")) h = 464;
+        const bool watermark = pair && s.sKey.contains("/Watermark/");
         float offset = playerColor ? 22.f : s.sLabel == "Colorize Props" ? 24.f : 23.f;
-        Box bounds{r.Mid() + offset, r.Cy() - h * .25f, playerColor ? 331.f : 330.f, h};
+        Box bounds{r.Mid() + offset, r.Cy() - h * .25f, playerColor || watermark ? 331.f : 330.f, h};
         Host.Open({Colors, bounds, s, s.sLabel, s.sKey, "", std::move(rows)});
     }
 }

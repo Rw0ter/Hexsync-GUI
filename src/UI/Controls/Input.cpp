@@ -20,7 +20,7 @@ bool CItems::Tap(Box r)
     Ui::SetMouseCursor(ImGuiMouseCursor_Hand);
     auto &io = Ui::GetIO();
     auto point = io.MouseClickedPos[0];
-    if (!Ui::IsMouseReleased(0) || !r.Has(point.x / Host.fScale - Host.fMargin, point.y / Host.fScale - Host.fMargin) ||
+    if (!Ui::IsMouseReleased(0) || !r.Has(point.x / Host.fScale - Host.Origin.x, point.y / Host.fScale - Host.Origin.y) ||
         io.MouseDragMaxDistanceSqr[0] >= io.MouseDragThreshold * io.MouseDragThreshold)
         return false;
     Host.bUsed = true;
@@ -34,7 +34,8 @@ bool CItems::Drag(Box r, const string &id)
 bool CItems::Button(Box r, const string &id, const string &text, int glyph, Color color, bool selected)
 {
     float v = Animate("hover" + id, Hover(r) ? 1.f : 0.f, 22);
-    Fill(r, Rgb(Light ? 0x11378a : 0xffffff, (selected ? 14 : 0) + int(15 * v)), 9);
+    const int opacity = (selected ? 14 : 0) + int(15 * v);
+    Fill(r, Themed(Rgb(0xffffff, opacity), Rgb(0x11378a, opacity)), 9);
     if (glyph) Icon(r.x + (text.empty() ? r.w / 2 : 19), r.Cy(), glyph, selected ? Accent : color);
     if (!text.empty()) Text(r.x + (glyph ? 39 : 14), r.Cy(), text, selected ? Accent : color, 21.5f, 0, nullptr, r.w - (glyph ? 44 : 18));
     return Click(r);
@@ -51,18 +52,20 @@ bool CItems::Tool(float x, float y, int glyph, string hint, Color c)
 }
 bool CItems::Input(Box r, const string &id, string &s, const string &hint, bool focus, int flags)
 {
+    const float size = id == "search" ? 25.f : 21.f;
+    const float padding = id == "search" ? 9.f : 7.f;
     if (!Host.bInput)
     {
         if (s.empty())
-            Text(r.x + 8, r.Cy(), hint, Dim, 21, 0, nullptr, r.w - 16);
+            Text(r.x + padding, r.Cy(), hint, Dim, size, 0, nullptr, r.w - 2 * padding);
         else
-            Literal(r.x + 8, r.Cy(), s, Ink, 21, 0, nullptr, r.w - 16);
+            Literal(r.x + padding, r.Cy(), s, Ink, size, 0, nullptr, r.w - 2 * padding);
         return false;
     }
     Ui::SetCursorScreenPos(Pos(r.x, r.y));
     Ui::SetNextItemWidth(r.w * Host.fScale);
-    Ui::PushFont(Host.pFont, 21 * Host.fScale);
-    Ui::PushStyleVar(ImGuiStyleVar_FramePadding, {7 * Host.fScale, (r.h - 21) * Host.fScale / 2});
+    Ui::PushFont(Host.pFont, size * Host.fScale);
+    Ui::PushStyleVar(ImGuiStyleVar_FramePadding, {padding * Host.fScale, (r.h - size) * Host.fScale / 2});
     Ui::PushStyleColor(ImGuiCol_Text, Ink);
     Ui::PushStyleColor(ImGuiCol_TextDisabled, Dim);
     Ui::PushStyleColor(ImGuiCol_FrameBg, 0u);
@@ -71,7 +74,7 @@ bool CItems::Input(Box r, const string &id, string &s, const string &hint, bool 
     if (Ui::IsItemActive())
     {
         Host.bActive = true;
-        Border(r, 7, Rgb(0x99a7ff, 92));
+        if (id != "search") Border(r, 7, Rgb(0x99a7ff, 92));
     }
     Ui::PopStyleColor(3);
     Ui::PopStyleVar();

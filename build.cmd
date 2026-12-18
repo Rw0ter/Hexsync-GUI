@@ -25,12 +25,14 @@ fxc /nologo /T ps_5_0 /E Horizontal /O3 /Fo build\GlowX.bin src\Render\Shaders\G
 fxc /nologo /T ps_5_0 /E Vertical /O3 /Fo build\GlowY.bin src\Render\Shaders\Glow.hlsl || exit /b 1
 set "ICONFLAG="
 if exist "assets\Avatar.jpg" set "ICONFLAG=/d HEXSYNC_CUSTOM_AVATAR"
+if exist "assets\Backdrop.jpg" set "ICONFLAG=%ICONFLAG% /d HEXSYNC_CUSTOM_BACKDROP"
 rc /nologo %ICONFLAG% /fo build\Hexsync.res src\Assets\Hexsync.rc || exit /b 1
-set "OUTPUT=Release\Hexsync.exe"
+if not defined HEX_OUTPUT set "HEX_OUTPUT=Release\Hexsync.exe"
+set "OUTPUT=%HEX_OUTPUT%"
 >build\sources.rsp (for /R "%~dp0src" %%f in (*.cpp) do @echo "%%f")
 >build\objects.rsp (for /R "%~dp0src" %%f in (*.cpp) do @echo "build\%%~nf.obj")
 cl %FLAGS% /W4 /wd4244 /wd4267 /wd4305 @build\sources.rsp || exit /b 1
-link /nologo /out:"%OUTPUT%" /subsystem:windows /opt:ref /opt:icf @build\objects.rsp build\Hexsync.res build\imgui.lib user32.lib gdi32.lib d3d11.lib dxgi.lib d3dcompiler.lib dcomp.lib dwmapi.lib windowscodecs.lib ole32.lib imm32.lib || exit /b 1
+link /nologo /out:"%OUTPUT%" /subsystem:windows /opt:ref /opt:icf @build\objects.rsp build\Hexsync.res build\imgui.lib user32.lib gdi32.lib d3d11.lib dxgi.lib d3dcompiler.lib windowscodecs.lib ole32.lib imm32.lib || exit /b 1
 copy /Y third_party\imgui\LICENSE.txt Release\ImGui-LICENSE.txt >nul || exit /b 1
 copy /Y third_party\*-LICENSE.txt Release\ >nul || exit /b 1
 echo %OUTPUT%

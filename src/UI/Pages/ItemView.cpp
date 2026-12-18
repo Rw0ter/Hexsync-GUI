@@ -18,6 +18,13 @@ vector<int> FinishOrder(int id, const vector<Finish> &catalog)
 {
     vector<int> order(catalog.size());
     std::iota(order.begin(), order.end(), 0);
+    if (id == 86)
+    {
+        // Old presets may still contain a patch index. The selectable list is pins, medals and coins.
+        std::erase_if(order, [&](int i) { return catalog[i].sKey.starts_with("patch_"); });
+        std::ranges::stable_sort(order, std::greater<int>{}, [&](int i) { return catalog[i].iRank; });
+    }
+    if (id == 87) std::ranges::stable_sort(order, [&](int a, int b) { return catalog[a].sName < catalog[b].sName; });
     if (CCatalog::Hands(id) && id != 85) order.erase(order.begin());
     if (id == 79 && catalog.size() == 13) return {1, 3, 7, 9, 12, 2, 10, 11, 4, 6, 8, 5};
     if (id != 15 || order.size() <= 5) return order;
@@ -34,8 +41,7 @@ const vector<int> &CMenu::ItemOrder(int model, bool agents)
 {
     const int team = Team();
     const auto &last = Listing;
-    if (last.iModel == model && last.bAgents == agents && last.iTeam == team && last.iSort == iSort && last.sFilter == sFilter)
-        return last.Order;
+    if (last.iModel == model && last.bAgents == agents && last.iTeam == team && last.iSort == iSort && last.sFilter == sFilter) return last.Order;
 
     const auto &catalog = pCatalog->Items.at(model);
     auto order = agents ? ModelOptions(15) : FinishOrder(model, catalog);
@@ -49,7 +55,13 @@ const vector<int> &CMenu::ItemOrder(int model, bool agents)
         });
     }
     if (iSort == 2) std::ranges::sort(order, [&](int a, int b) { return name(a) < name(b); });
-    if (iSort == 1) std::ranges::sort(order, std::greater<int>());
+    if (iSort == 1)
+    {
+        if (model == 86 || model == 87)
+            std::ranges::stable_sort(order, [&](int a, int b) { return catalog[a].sPattern > catalog[b].sPattern; });
+        else
+            std::ranges::sort(order, std::greater<int>());
+    }
     Listing = {model, team, iSort, agents, sFilter, std::move(order)};
     return Listing.Order;
 }
@@ -108,24 +120,25 @@ void CMenu::ItemView(bool large)
     bool agent = iSlot == 15;
     int id = Model(iSlot);
     bool gloves = CCatalog::Hands(id);
+    bool collectible = !CCatalog::Mesh(id);
     auto &cat = pCatalog->Items[id];
     int &skin = Skin(id);
     string prefix = ItemKey(id);
     auto &finish = cat[skin];
-    auto name = pConfig->S(prefix + "name");
-    string title = ItemName(id);
-    if (!agent && (skin || id >= 86)) title += " | " + finish.sName;
+    auto name = collectible ? string{} : pConfig->S(prefix + "name");
+    string title = collectible ? finish.sName : ItemName(id);
+    if (!agent && !collectible && skin) title += " | " + finish.sName;
     if (gloves && id != 85) title = "★ " + title;
     if (!name.empty()) title = name + "  ·  " + title;
     const float mid = large ? fCanvasWidth * .5f : 606.f;
     const float bar = large ? std::min(688.f, fCanvasWidth * .6f) : 375.f;
-    bool decorated = !agent && skin != 0;
+    bool decorated = !agent && !collectible && skin != 0;
     bool hasEmblem = !gloves && !finish.sEmblem.empty() && finish.sEmblem != "-";
     float k = large ? clamp(std::min(fCanvasHeight / 900.f, fCanvasWidth / 1450.f), .60f, 1.f) : 1;
     float line = large ? 135 * k : gloves ? 82 : 81;
     if (large)
     {
-        auto description = decorated && !gloves ? Subtitle(finish) : string{};
+        auto description = ((decorated && !gloves) || collectible) ? Subtitle(finish) : string{};
         float badge = 0, gap = 0, size = 94 * k;
         if (decorated && hasEmblem && pGraphics->Image(finish.sEmblem))
         {
@@ -144,7 +157,7 @@ void CMenu::ItemView(bool large)
         if (badge) Artwork(finish.sEmblem, {left, (line - size) * .5f, badge, size});
         float x = badge ? left + badge + gap : mid;
         float align = badge ? 0.f : .5f;
-        float y = !decorated ? line * .5f : (description.empty() ? 52.f : 46.f) * k;
+        float y = !description.empty() ? 46.f * k : decorated ? 52.f * k : line * .5f;
         controls->Text(x, y, title, White, heading, align, nullptr, room);
         controls->Text(x, 96 * k, description, Ink, caption, align, nullptr, room);
     }
@@ -160,7 +173,13 @@ void CMenu::ItemView(bool large)
         controls->Text(x, 58, description, Ink, 24, align, nullptr, space);
     }
     else
-        controls->Text(mid, 29, title, White, 31, .5f, nullptr, 600);
+    {
+        float fit = clamp(592.f / std::max(1.f, controls->Width(title, 31)), .65f, 1.f);
+        auto subtitle = collectible ? Subtitle(finish) : string{};
+        float x = mid - .5f * std::min(600.f, controls->Width(title, 31 * fit));
+        controls->Text(x, 29, title, White, 31 * fit, 0, nullptr, 600);
+        if (!subtitle.empty()) controls->Text(x, 57, subtitle, Ink, 23.5f);
+    }
     int titleRank = agent && id != Default[Team()][15] ? 5 : finish.iRank;
     controls->Fill({mid - bar / 2, line, bar, gloves ? 6.f : 7.f}, Rarity(titleRank));
     if (controls->Tool((large ? fCanvasWidth : 1000) - 33, large ? 42.f : 30.f, 0xf00d, "Close"))
@@ -184,7 +203,8 @@ void CMenu::ItemView(bool large)
         float y = line + 16 + fCanvasHeight * .067f;
         DrawModel({0, y, fCanvasWidth, fCanvasHeight - y}, id, skin, prefix);
     }
-    if (!agent && controls->Tool(left, bot, 0xf1de, "Options")) Open({Options, {left + 27, bot - 186, 331, 747}, {}, "Options", prefix});
+    if (!agent && !collectible && controls->Tool(left, bot, 0xf1de, "Options"))
+        Open({Options, {left + 27, bot - 186, 331, 747}, {}, "Options", prefix});
     if (large && !agent && iSlot < 15 && iSlot % 3 == 2 && CCatalog::Mesh(id))
     {
         auto hint = bInspectCloser ? "Fit to Window" : "Zoom In";
@@ -192,9 +212,10 @@ void CMenu::ItemView(bool large)
     }
     if (!large || gloves)
     {
-        if (!large && controls->Tool(left + (agent ? 0 : 37), bot + (agent ? 357 : 0), 0xf065, "Toggle Big Preview")) Show(Inspector);
+        if (!large && controls->Tool(left + (agent || collectible ? 0 : 37), bot + (agent ? 357 : 0), 0xf065, "Toggle Big Preview"))
+            Show(Inspector);
         static constexpr int teamOnly[] = {0, 4, 5, 11, 15, 16, 18, 19, 20, 21, 44, 47, 49, 53, 54, 62, 63};
-        bool both = !agent && std::ranges::find(teamOnly, id) == std::end(teamOnly);
+        bool both = !agent && !collectible && std::ranges::find(teamOnly, id) == std::end(teamOnly);
         const auto other = "loadout/" + to_string(1 - Team()) + "/";
         const auto dest = other + "item" + to_string(id) + "/";
         const auto otherSlot = other + to_string(iSlot);
@@ -220,18 +241,24 @@ void CMenu::ItemView(bool large)
         if (gloves) return;
         float h = agent ? std::min(fCanvasHeight - 262, 925.f) : fCanvasHeight - line - 116;
         float y = agent ? (fCanvasHeight - h) * .5f + std::min(26.f, fCanvasHeight * .02f) : line + 16;
-        DrawModel({40, y, fCanvasWidth - 80, h}, id, skin, prefix);
+        if (collectible)
+            Artwork(cat[skin].sIcon, {40, y + .1f * h, fCanvasWidth - 80, h * .8f});
+        else
+            DrawModel({40, y, fCanvasWidth - 80, h}, id, skin, prefix);
         return;
     }
     if (agent)
         DrawModel({222, 128, 303, 577}, id, skin, prefix);
     else
     {
-        DrawModel({223, 90, 765, 298}, id, skin, prefix);
+        if (collectible)
+            Artwork(cat[skin].sIcon, id == 87 ? Box{487, 110, 266, 195} : Box{466, 123, 280, 225});
+        else
+            DrawModel({223, 90, 765, 298}, id, skin, prefix);
         controls->Rule(214, 394, 785);
     }
     float y = agent ? 100.f : 408.f, x = agent ? 538.f : 224.f;
-    if (!agent)
+    if (!agent && !collectible)
     {
         auto caption = (id == 85 ? "" : "★ ") + ItemName(id);
         Box pick = gloves ? Box{338, 343.5f, controls->Width(caption, 21.5f) + 15, 39} : Box{x, y, 156, 32};
@@ -243,7 +270,7 @@ void CMenu::ItemView(bool large)
         else
         {
             controls->Panel(pick, 7, Field);
-            controls->Text(x + 8, y + 16, ItemName(id), Ink, 21, 0, nullptr, 120);
+            Items.ChoicePreview({x + 8, y, 120, 32}, "inventory/model", ItemName(id), Ink, 21, controls->Hover(pick));
             controls->Icon(x + 138, y + 16, 0xf078, Ink, 12);
         }
         if (controls->Click(pick))
@@ -270,9 +297,9 @@ void CMenu::ItemView(bool large)
     if (controls->Input(search, "skinsearch", sFilter, "Search")) Scroll["skins"] = Motion["scrollskins"] = 0;
 
     const int cols = agent ? 3 : 5;
-    Box grid = agent ? Box{538, 140, 447, 618} : Box{224, 452, 761, 306};
+    Box grid = agent ? Box{538, 140, 447, 618} : collectible ? Box{224, 450, 761, 302} : Box{224, 452, 761, 306};
     const auto &order = ItemOrder(id, agent);
-    if (gloves && !iSort && sFilter.empty() && fTime - fGloveStart <= fDelta + .0001f)
+    if ((gloves || collectible) && !iSort && sFilter.empty() && fTime - fGloveStart <= fDelta + .0001f)
     {
         int lineIndex = int(std::ranges::find(order, skin) - order.begin()) / cols;
         Scroll["skins"] = Motion["scrollskins"] = std::max(0, lineIndex * 156 - 6);
@@ -281,8 +308,8 @@ void CMenu::ItemView(bool large)
     float top = grid.y - controls->Scroller("skins", grid, 156.f * rows);
     controls->Clip(grid);
     if (order.empty()) controls->Text(grid.Mid(), grid.y + 72, "No results", Muted, 22, .5f);
-    const Color hovered = Light ? Field : Rgb(0x262837);
-    const Color idle = Light ? Card : Rgb(0x1b1b25, 140);
+    const Color hovered = Themed(Rgb(0x262837), Rgb(0xcfcfd1, 175));
+    const Color idle = Themed(Rgb(0x1b1b25, 140), Rgb(0xf1f1f1, 142));
     const int first = std::max(0, int((grid.y - top) / 156.f)) * cols;
     const int end = std::min(int(order.size()), (int((grid.Bottom() - top) / 156.f) + 1) * cols);
     const float w = agent ? 149.f : 151.25f;
@@ -292,9 +319,14 @@ void CMenu::ItemView(bool large)
         Box r{grid.x + (cell % cols) * w, top + 156 * (cell / cols), w - 6, 126};
         const auto &f = agent ? pCatalog->Items[i][0] : cat[i];
         bool sel = agent ? i == id : i == skin;
-        controls->Panel(r, 11, controls->Hover(r) ? hovered : idle);
-        auto pic = agent ? r.In(10.f) : Box{r.Mid() - 66, r.Cy() - 51, 132, 99};
-        controls->Picture(f.sIcon, pic);
+        Box hit{r.x, r.y, r.w, 151};
+        bool hover = controls->Hover(hit);
+        float glow = controls->Animate("item-hover/" + to_string(cell), float(hover), 19);
+        controls->Panel(r, 11, Mix(idle, hovered, glow));
+        if (collectible)
+            Artwork(f.sIcon, id == 87 ? Box{r.Mid() - 55, r.Cy() - 48, 110, 90} : Box{r.Mid() - 61, r.Cy() - 51, 122, 99});
+        else
+            controls->Picture(f.sIcon, agent ? r.In(10.f) : Box{r.Mid() - 66, r.Cy() - 51, 132, 99});
         if (sel)
         {
             controls->Dot(r.Right() - 12, r.y + 12, 6, Accent);
@@ -303,9 +335,10 @@ void CMenu::ItemView(bool large)
         }
         int rank = agent ? (i == Default[Team()][15] ? 0 : 5) : f.iRank;
         controls->Fill({r.x, r.Bottom() - 4, r.w, 4}, Rarity(rank));
-        controls->Text(r.x, r.Bottom() + 15, agent ? ItemName(i) : f.sName, White, 19, 0, nullptr, r.w - 4);
-        Box hit{r.x, r.y, r.w, 151};
-        if (controls->Hover(hit))
+        auto &timer = Motion["item-label/" + to_string(cell)];
+        timer = hover ? timer + fDelta : 0;
+        controls->Marquee({r.x, r.Bottom(), r.w - 4, 30}, agent ? ItemName(i) : f.sName, White, 19, timer);
+        if (hover)
         {
             iHovered = agent ? i : id;
             iHoverSkin = agent ? 0 : i;
@@ -374,6 +407,8 @@ void CMenu::ItemPane(Popup &p)
     }
 
     const auto key = "pick" + to_string(iSlot) + p.sTitle;
+    const Color highlight = Themed(Rgb(0xffffff, 17), Rgb(0x182245, 24));
+    const Color normal = Themed(Rgb(0xbebec5), Rgb(0x464651));
     float y = view.y - controls->Scroller(key, view, 39.f * values.size());
     if (39.f * values.size() > view.h) view.w -= 9;
     controls->Clip(view);
@@ -382,8 +417,8 @@ void CMenu::ItemPane(Popup &p)
         Box row{view.x, y, view.w, 39};
         if (row.Bottom() <= view.y || y >= view.Bottom()) continue;
         float hover = controls->Animate(key + "/" + to_string(i), controls->Hover(row) ? 1.f : 0.f, 25);
-        controls->Fill(row, Rgb(Light ? 0x182245 : 0xffffff, int((Light ? 24 : 17) * hover)), 10);
-        auto color = Mix(Light ? Rgb(0x464651) : Rgb(0xbebec5), White, std::max(hover, float(values[i] == active)));
+        controls->Fill(row, Alpha(highlight, hover), 10);
+        auto color = Mix(normal, White, std::max(hover, float(values[i] == active)));
         string label;
         if (wear)
             label = ItemData::WearNames[i];
@@ -422,7 +457,8 @@ void CMenu::ItemOptions(Popup &p)
     float x = b.x + 9, y = b.y;
     auto &c = *pConfig;
     controls->Text(x + 8, y + 24, "Options", White, 23, 0, pBold);
-    auto card = [&](float top, float height) { controls->Panel({x, y + top, 313, height}, 18, Light ? Card : Rgb(0x111219, 84)); };
+    const Color panel = Themed(Rgb(0x111219, 84), Rgb(0xf1f1f1, 142));
+    auto card = [&](float top, float height) { controls->Panel({x, y + top, 313, height}, 18, panel); };
     auto row = [&](float at, Setting field, string suffix = "") {
         field.sKey = key + (suffix.empty() ? field.sLabel : suffix);
         controls->Row({x, y + at - 20, 313, 40}, field, true);
@@ -460,7 +496,8 @@ void CMenu::ItemOptions(Popup &p)
     wear.sKey = key + "Wear";
     int w = controls->Value(wear);
     Box wearRow{x + 8, y + 202.5f, 297, 40};
-    if (controls->Hover(wearRow) || Stack.back().sTitle == "Wear") controls->Fill(wearRow, Rgb(Light ? 0x243359 : 0xffffff, 12), 11);
+    if (controls->Hover(wearRow) || Stack.back().sTitle == "Wear")
+        controls->Fill(wearRow, Themed(Rgb(0xffffff, 12), Rgb(0x243359, 12)), 11);
     controls->Text(x + 23, y + 223, "Wear", Ink, 21.6f);
     controls->Text(x + 274, y + 223, ItemData::WearNames[ItemData::WearIndex(w)], Ink, 20, 1);
     controls->Icon(x + 284, y + 222, 0xf054, Ink, 13);

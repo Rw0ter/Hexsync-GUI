@@ -1,3 +1,4 @@
+#include "PageCatalog.h"
 #include "UI/Language.h"
 #include "UI/Menu.h"
 
@@ -153,6 +154,36 @@ Popup EspEditor(const Setting &s, int i, float x, float y)
 }
 } // namespace
 
+void AddPlayerFields(vector<CatalogEntry> &entries, const string &prefix)
+{
+    const int count = prefix == "2/1" ? 27 : 29;
+    for (int i = 0; i < count; ++i)
+    {
+        auto field = EspField(prefix, i);
+        auto group = EspGroup(i);
+        entries.push_back({Players, "ESP Items", {group}, field});
+        auto editor = EspEditor(field, i, 0, 0);
+        for (size_t j = 1; j < editor.Rows.size(); ++j)
+            entries.push_back({Players, "ESP Items", {group, field.sLabel}, std::move(editor.Rows[j])});
+    }
+    entries.push_back({Players, "ESP Items", {}, {prefix + "/ESP Items/Scale together", "Scale together"}});
+}
+
+void CMenu::LocatePlayerItem(const string &key)
+{
+    const string prefix = Prefix();
+    const bool teammate = prefix == "2/1";
+    Open({EspItems, {619, 120, 370, teammate ? 598.f : 692.f}, {}, "ESP Items", prefix});
+    for (int i = 0; i < (teammate ? 27 : 29); ++i)
+    {
+        const auto field = EspField(prefix, i);
+        if (!key.starts_with(field.sKey + "/")) continue;
+        const auto b = Stack.back().Bounds;
+        Open(EspEditor(field, i, b.Right() - 8, b.y));
+        return;
+    }
+}
+
 void CMenu::EspPane(Popup &p)
 {
     auto controls = CItems::Mark();
@@ -167,7 +198,7 @@ void CMenu::EspPane(Popup &p)
     for (auto g : {Section{0, 6, 64, 127}, {6, 21, 200, 254}, {21, 27, 463, 128}, {27, 29, 599, 85}})
     {
         if (g.iFirst == 27 && p.sKey == "2/1") break;
-        controls->Panel({b.x + 8, b.y + g.y, 353, g.h}, 14, Light ? Rgb(0x121c40, 8) : Rgb(0x05070e, 67));
+        controls->Panel({b.x + 8, b.y + g.y, 353, g.h}, 14, Themed(Rgb(0x05070e, 67), Rgb(0x121c40, 8)));
         controls->Text(b.x + 22, b.y + g.y + 21, EspGroup(g.iFirst), Ink, 20, 0, pBold);
         auto chipWidth = [&](int i) {
             float text = controls->Width(EspNames[i], 21);
@@ -189,7 +220,7 @@ void CMenu::EspPane(Popup &p)
                 bool selected = controls->Value(item) != 0;
                 float k = controls->Animate("esp/" + item.sKey, float(selected), 24, float(selected));
                 float t = controls->Animate("chip/" + item.sKey, float(controls->Hover(chip)), 20);
-                controls->Fill(chip, Alpha(Light ? Rgb(0x243684) : Rgb(0xffffff), .015f + k * .041f + t * .062f), 7);
+                controls->Fill(chip, Alpha(Themed(Rgb(0xffffff), Rgb(0x243684)), .015f + k * .041f + t * .062f), 7);
                 controls->Border(chip, 7, Mix(Alpha(Muted, .13f), Alpha(Accent, .50f), k));
                 controls->Text(chip.Mid(), chip.Cy(), item.sLabel, Mix(Ink, White, k), 21 * scale, .5f);
                 if (controls->Click(chip, 1)) Open(EspEditor(item, i, fX, fY));
@@ -245,8 +276,8 @@ void CMenu::PlayerView(bool large)
     float enlarge = controls->Animate("player-scale/" + prefix, float(enabled), 21, float(enabled));
     Box r = large ? Box{0, 80, 1000, 600} : Box{614.5f, 217 - 30 * enlarge, 369, 402 + 66 * enlarge};
     int count = enabled ? (side ? 27 : 29) : 0;
-    int preset = UiValue("$ESP Scale");
-    float display = (preset ? .2f * (preset + 2) : 1) * (large ? 1.25f : 1);
+    int preset = clamp(UiValue("$ESP Scale"), 0, 5);
+    float display = (preset ? .2f * (preset + 3) : 1) * (large ? 1.25f : 1);
     struct Tag
     {
         int iId, iEdge, iOrder;
@@ -675,7 +706,7 @@ void CMenu::PlayerView(bool large)
         {
             const float x = clamp(item->Bounds.Mid() - 90, large ? 10.f : 608.f, 810.f);
             Box field{x, item->Bounds.Cy() - 17, 180, 34};
-            controls->Panel(field, 9, Light ? Rgb(0xf4f6fd) : Rgb(0x20212c));
+            controls->Panel(field, 9, Themed(Rgb(0x20212c), Rgb(0xf4f6fd)));
             bool focus = std::exchange(Items.bNumberFocus, false);
             controls->Input(field, Items.sNumberKey, Items.sNumber, EspText(item->iId), focus, ImGuiInputTextFlags_AutoSelectAll);
             bool cancel = ImGui::IsKeyPressed(ImGuiKey_Escape);

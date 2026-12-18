@@ -1,3 +1,4 @@
+#include "PageCatalog.h"
 #include "UI/Language.h"
 #include "UI/Menu.h"
 string CMenu::Prefix()
@@ -30,8 +31,8 @@ PageLayout BuildLayout(Page page, bool teammate = false)
                Choice("Remove Spread", "Off|Seed Check|Full"), Toggle("Duck Peek Assist"), Toggle("Quick Peek Assist", 0, true),
                Toggle("Double Tap")}},
              {"ANTI AIM",
-              {Toggle("Enabled", 0, true), Toggle("Suppress Breathing Animations"), Choice("Leg Movement", "Off|Slide|Walk|Random"),
-               Next("Pitch"), Next("Yaw"), Next("Mouse Override")}}};
+              {Toggle("Enabled", 0, true), Toggle("Suppress Breathing Animations"), Choice("Leg Movement", "Off|Sliding|Walking"), Next("Pitch"),
+               Next("Yaw"), Next("Mouse Override")}}};
     }
     else if (page == Legit)
     {
@@ -74,13 +75,15 @@ PageLayout BuildLayout(Page page, bool teammate = false)
     {
         a = {{"VIEW",
               {Next("View Options"), Next("Scope Options"), Next("Viewmodel Options"), Next("Perspective Options"),
-               Choice("Unlock Spectating", "Team|Enemies|Observer", 0, true), Choice("Visual Recoil", "Camera|Viewmodel", 0, true)}},
+               Choice("Unlock Spectating", "Perspective|Enemies", 0, true),
+               Choice("Visual Recoil", "No Shake|No Recoil|No Viewmodel Recoil|No Burst Sway/dip", 0, true)}},
              {"WORLD ESP",
               {Next("Bomb"), Next("Weapons"), Next("Hostages"), Next("Grenades"), Toggle("Grenade Trajectory", 1, true),
                Toggle("Grenade Proximity Warnings", 1)}}};
         b = {{"HUD",
-              {Choice("Radar", "Players|Objectives|Items", 0, true), Choice("Scope Overlay", "Default|Cross|Hidden"),
-               Toggle("Inaccuracy Overlay", 0, false, 0x757575), Next("Death Notices"), Next("Scoreboard"), Next("Crosshairs")}},
+              {Choice("Radar", "Reveal Enemies|Reveal Hostages|Reveal Bomb|Override Player Angles", 0, true),
+               Choice("Scope Overlay", "Default|Lines|None", 0, false, false, 0xc1c0e6), Toggle("Inaccuracy Overlay", 0, false, 0x757575),
+               Next("Death Notices"), Next("Scoreboard"), Next("Crosshairs")}},
              {"MISCELLANEOUS",
               {Next("Windows"), Next("Removals"), Next("Ambience"), Next("Hit Marker"), Next("Bullet Tracers"), Next("Bullet Impacts")}}};
     }
@@ -99,9 +102,7 @@ PageLayout BuildLayout(Page page, bool teammate = false)
     }
     return layout;
 }
-} // namespace
-
-void CMenu::PageGrid()
+const PageLayout &Layout(int pageIndex, bool teammate)
 {
     static const auto pages = [] {
         std::array<PageLayout, Extensions + 1> result;
@@ -110,7 +111,70 @@ void CMenu::PageGrid()
         return result;
     }();
     static const auto teammates = BuildLayout(Players, true);
-    const auto &[a, b] = iPage == Players && pConfig->Ui.N("side") ? teammates : pages.at(iPage);
+    return pageIndex == Players && teammate ? teammates : pages.at(pageIndex);
+}
+} // namespace
+
+const Group &AmbienceGroup()
+{
+    static const Group group{"EFFECTS",
+                             {Toggle("Nightmode", 0, false, 0x8080a8), Toggle("Fullbright", 0, false, 0xffffff), Toggle("Exposure", 0, true),
+                              Toggle("Sunlight", 0, false, 0x5a5a73), Toggle("Sky", 0, false, 0x040003), Toggle("Fog", 0, false, 0xffffff),
+                              Toggle("Bloom", 0, true), Toggle("Vignette", 0, false, 0xffffff), Toggle("Local Contrast", 0, true),
+                              Toggle("Color Correction", 0, true), Toggle("Depth of Field", 0, true), Next("Weather"), Next("Removals")}};
+    return group;
+}
+
+vector<CatalogEntry> PageCatalog(const string &weapon, int map)
+{
+    vector<CatalogEntry> entries;
+    entries.reserve(720);
+    for (Page page : {Rage, Legit, Players, World, Misc})
+    {
+        auto group = [&](const Group &section, const string &prefix, vector<string> path = {}) {
+            auto visit = [&](auto &&self, const Setting &field) -> void {
+                entries.push_back({page, section.sName, path, field});
+                if (section.sName == "EFFECTS" && field.iColor)
+                {
+                    auto key = field.sKey + ".rgb";
+                    auto rows = EnvironmentRows({key, field.sLabel, Swatch, int(Rgb(field.iColor))});
+                    path.push_back(field.sLabel);
+                    for (size_t i = 1; i < rows.size(); ++i)
+                        entries.push_back({page, section.sName, path, rows[i]});
+                    if (field.sLabel == "Sky") entries.push_back({page, section.sName, path, SkyboxField(key)});
+                    path.pop_back();
+                }
+                if (field.Type != Arrow && !field.bMore) return;
+                if (field.sLabel == "Hit Sound") return;
+                path.push_back(field.sLabel);
+                for (const auto &child : SubmenuRows(field))
+                    self(self, child);
+                path.pop_back();
+            };
+            for (auto field : section.Rows)
+            {
+                if (field.sKey.empty()) field.sKey = prefix + "/" + section.sName + "/" + field.sLabel;
+                visit(visit, field);
+            }
+        };
+        for (int side = 0; side < (page == Players ? 2 : 1); ++side)
+        {
+            string prefix = to_string(page) + "/" + (page <= Legit ? weapon : page == Players ? to_string(side) : "");
+            const auto &[left, right] = Layout(page, side != 0);
+            for (auto column : {&left, &right})
+                for (const auto &section : *column)
+                    group(section, prefix);
+            if (page == Players) AddPlayerFields(entries, prefix);
+        }
+        if (page == Players) entries.push_back({page, "Preview settings", {}, SubmenuRows(Next("Preview settings")).front()});
+        if (page == World) group(AmbienceGroup(), "map" + to_string(clamp(map, 0, 10)), {"Ambience"});
+    }
+    return entries;
+}
+
+void CMenu::PageGrid()
+{
+    const auto &[a, b] = Layout(iPage, iPage == Players && pConfig->Ui.N("side") != 0);
     if (iPage == Players) PlayerView(false);
     auto controls = CItems::Mark();
     float y = 106 + (1 - fPage) * 9;
@@ -122,8 +186,8 @@ void CMenu::PageGrid()
         float top = y;
         for (auto &group : *col)
         {
-            float w = iPage == Misc ? 363.f : 373.f;
-            Box area{col == &a ? 226.f : 226.f + w + 13, top, w, 0};
+            float w = iPage == Misc ? 363.f : 372.f;
+            Box area{col == &a ? 227.f : 227.f + w + 14, top, w, 0};
             top += controls->GroupBox(area, group, prefix);
         }
     }

@@ -1,5 +1,6 @@
 #include "UI/Language.h"
 #include "UI/Menu.h"
+#include "PageCatalog.h"
 void CMenu::WorldView()
 {
     auto controls = CItems::Mark();
@@ -38,19 +39,22 @@ void CMenu::WorldView()
             vertex.col = Alpha(vertex.col, t * t);
         }
     };
+    const Color left = Themed(Rgb(0x151620), Rgb(0xf1f1f1, 142));
+    const Color right = Themed(Rgb(0x191922), Rgb(0xcfcfd1, 175));
+    const Color selected = Themed(Rgb(0x535c88), Rgb(0x7981ba));
     float y = 81;
     for (int i = 0; i < (int)names.size(); ++i)
     {
         if (!(enabled & (1 << i))) continue;
         Box r{249, y, 303, 44};
         float active = controls->Animate("map/" + to_string(i), float(i == map), 22, float(i == map));
-        controls->Gradient(r, Light ? Card : Rgb(0x151620), Light ? Field : Rgb(0x191922), 15);
+        controls->Gradient(r, left, right, 15);
         panorama(r, i, i < 2 ? .11f : .25f);
         auto id = to_string(i);
         Setting toggle{"map" + id + "/Enabled", names[i], Switch, 1};
         float reveal = controls->Animate("map/hover" + id, controls->Hover(r) || !controls->Value(toggle) ? 1.f : 0.f, 22);
         if (controls->Hover(r)) controls->Fill(r, Alpha(Accent, .05f), 15);
-        controls->Border(r, 15, Mix(Line, Light ? Rgb(0x7981ba) : Rgb(0x535c88), active));
+        controls->Border(r, 15, Mix(Line, selected, active));
         controls->Text(265, y + 22, names[i]);
         if (reveal > .01f)
         {
@@ -98,10 +102,5 @@ void CMenu::WorldView()
     }
     if (controls->Tool(922, 30, 0xf141, "Copy")) Open({Action, {940, 40, 126, 56}, {}, "Map Copy", to_string(map)});
     if (controls->Tool(960, 30, 0xf00d, "Close")) Back();
-    const Group effectGroup{"EFFECTS",
-                            {Toggle("Nightmode", 0, false, 0x8080a8), Toggle("Fullbright", 0, false, 0xffffff), Toggle("Exposure", 0, true),
-                             Toggle("Sunlight", 0, false, 0x5a5a73), Toggle("Sky", 0, false, 0x040003), Toggle("Fog", 0, false, 0xffffff),
-                             Toggle("Bloom", 0, true), Toggle("Vignette", 0, false, 0xffffff), Toggle("Local Contrast", 0, true),
-                             Toggle("Color Correction", 0, true), Toggle("Depth of Field", 0, true), Next("Weather"), Next("Removals")}};
-    CItems::Mark()->GroupBox({571, 69, 407, 0}, effectGroup, "map" + to_string(map));
+    controls->GroupBox({571, 69, 407, 0}, AmbienceGroup(), "map" + to_string(map));
 }

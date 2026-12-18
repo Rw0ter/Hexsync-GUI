@@ -27,4 +27,11 @@
 121 RCDATA "assets/Skies.bin"
 122 RCDATA "assets/Textile.bin"
 123 RCDATA "assets/Finishes.bin"
+130 RCDATA "assets/Collectibles.bin"
+131 RCDATA "assets/Equipment.bin"
+#ifdef HEXSYNC_CUSTOM_BACKDROP
+124 RCDATA "assets/Backdrop.jpg"
+#else
+124 RCDATA "assets/Hexsync.png"
+#endif
 1 ICON "assets/Hexsync.ico"

@@ -1,4 +1,5 @@
 #include "ExtensionIcon.inl"
+#include "ProfileIcons.inl"
 #include "UI/Language.h"
 #include "UI/Menu.h"
 #include "imgui_internal.h"
@@ -21,50 +22,64 @@ void CMenu::ProfilePane(Popup &p)
     Avatar(x + 49, y + 42, 25);
     controls->Text(x + 86, y + 29, ProfileName, White, 22);
     controls->Text(x + 86, y + 51, "Till: 36500 Days Left", Ink, 21);
-    controls->Text(x + 86, y + 73, "Hexsync", Accent, 20);
+    Box renew{x + 84, y + 62, 67, 22};
+    controls->Text(x + 86, y + 73, "Renew", Alpha(Accent, controls->Hover(renew) ? 1.f : .62f), 21);
+    if (controls->Click(renew)) Open({Info, {b.Right(), y + 42, 282, 122}});
     controls->Rule(x + 16, y + 95, b.w - 32);
     auto option = [&](int at, int glyph, string name, string values, int initial = 0) {
         auto s = Choice(name, values, initial);
         s.sKey = "$" + name;
-        Box r{x + 11, y + at - 19, b.w - 22, 38};
+        Box r{x + 8, y + at - 19.5f, b.w - 16, 39};
         if (controls->Hover(r)) controls->Fill(r, Field, 9);
-        controls->Icon(x + 35, r.Cy(), glyph);
+        if (glyph)
+            controls->Icon(x + 35, r.Cy(), glyph);
+        else
+            ProfileIcon(pDraw, controls->Pos(x + 35, r.Cy()), fScale, Alpha(Ink, fAlpha), name);
         controls->Text(x + 63, r.Cy(), name, Ink, 21.5f);
         controls->Text(b.Right() - 40, r.Cy(), controls->Display(s, controls->Value(s)), Ink, 21, 1);
         controls->Icon(b.Right() - 29, r.Cy(), 0xf054, Ink, 13);
         RightClick(r, s);
-        if (controls->Click(r)) Open({List, {b.Right() + 2, r.Cy() - 72, 176, 16 + 36.f * s.Choices.size()}, s, name, s.sKey});
+        float height = 14 + 39.f * s.Choices.size();
+        if (controls->Click(r)) Open({List, {b.Right(), r.Cy() - height * .25f - 1, 175, height}, s, name, s.sKey, "", {}, 39});
     };
-    const string sizes = "Auto|75%|100%|125%|150%|175%|200%";
     option(121, 0xf0ac, "Language", "English|简体中文");
-    option(160, 0xf424, "Menu Scale", sizes, 3);
-    option(199, 0xf034, "ESP Scale", sizes);
-    option(238, 0xf24d, "Windows Scale", sizes, 3);
-    option(277, 0xf545, "Units", "Auto|Metric|Imperial");
+    option(160, 0, "Menu Scale", "Auto|75%|100%|125%|150%|175%|200%", 3);
+    option(199, 0, "ESP Scale", "Auto|100%|125%|150%|175%|200%");
+    option(238, 0, "Windows Scale", "75%|100%|125%|150%|175%|200%", 2);
+    option(277, 0, "Units", "Auto|Metric|Imperial");
     controls->Icon(x + 35, y + 316, 0xf576);
     controls->Text(x + 63, y + 316, "Style");
-    RightClick({x + 205, y + 301, 30, 30}, {"$Light", "Light Mode", Switch, 0});
-    if (controls->Button({x + 205, y + 301, 30, 30}, "themeSwitch", "", Light ? 0xf186 : 0xf185, Ink)) c.Ui.N("$Light") ^= 1;
+    Box theme{x + 205, y + 301, 30, 30};
+    RightClick(theme, {"$Light", "Light Mode", Switch, 0});
+    if (controls->Button(theme, "themeSwitch")) c.Ui.N("$Light") ^= 1;
+    controls->Icon(theme.Mid(), theme.Cy(), 0xf185, Alpha(Ink, 1 - ThemeLevel));
+    controls->Icon(theme.Mid(), theme.Cy(), 0xf186, Alpha(Ink, ThemeLevel));
     controls->SwatchAt({x + 239, y + 305, 20, 20}, {"$Accent", "Accent", Swatch, (int)Rgb(0x96a4ff)});
     controls->Rule(x + 16, y + 338, b.w - 32);
-    option(362, 0xf3ed, "Safe Mode", "Automatic|Enabled|Disabled");
-    auto toggle = [&](float cy, int glyph, string name, int initial) {
+    option(362, 0, "Safe Mode", "Disabled|Automatic|Forced on", 1);
+    auto toggle = [&](float cy, string name, int initial) {
         auto s = Toggle(name, initial);
-        s.iIcon = glyph;
         s.sKey = "$" + name;
-        controls->Row({x + 3, y + cy - 19, b.w - 6, 38}, s, true);
+        Box row{x + 8, y + cy - 19.5f, b.w - 16, 39};
+        if (controls->Hover(row)) controls->Fill(row, Field, 10);
+        ProfileIcon(pDraw, controls->Pos(x + 35, row.Cy()), fScale, Alpha(Ink, fAlpha), name);
+        controls->Text(x + 63, row.Cy(), name, Ink, 21.5f);
+        controls->SwitchAt({b.Right() - 64, row.Cy() - 12.5f, 40, 25}, s.sKey, controls->Value(s) != 0);
+        RightClick(row, s);
+        if (controls->Click(row)) controls->Base(s) = !controls->Value(s);
     };
-    toggle(400, 0xf2f1, "Synchronization", 1);
-    toggle(439, 0xf121, "Developer Mode", 0);
+    toggle(400, "Synchronization", 1);
+    toggle(439, "Developer Mode", 0);
     controls->Rule(x + 16, y + 462, b.w - 32);
-    if (controls->Button({x + 15, y + 468, 154, 37}, "about", "About", 0xf05a)) Open({Info, {b.Right(), y + 389, 282, 122}});
-    if (controls->Button({x + 15, y + 507, 170, 37}, "all", "All Hotkeys", 0xf0ca)) Open({Bindings, {8, 12, 984, 742}});
-    if (controls->Tool(x + 212, y + 522, 0xf068, "Minimize"))
-    {
-        bMinimize = true;
-        Close();
-    }
-    if (controls->Tool(x + 250, y + 522, 0xf011, "Exit Hexsync", Red)) bQuit = true;
+    auto action = [&](float cy, int icon, const string &name) {
+        Box r{x + 8, y + cy - 19.5f, b.w - 16, 39};
+        if (controls->Hover(r)) controls->Fill(r, Field, 10);
+        controls->Icon(x + 35, r.Cy(), icon);
+        controls->Text(x + 63, r.Cy(), name, Ink, 21.5f);
+        return controls->Click(r);
+    };
+    if (action(487, 0xf1f9, "About")) Open({Info, {b.Right(), y + 389, 282, 122}});
+    if (action(526, 0xf086, "Chat")) Open({Info, {b.Right() + 2, y + 466, 282, 122}, {}, "Chat"});
 }
 
 void CMenu::Sidebar()
@@ -83,7 +98,7 @@ void CMenu::Sidebar()
         bool selected = iPage == page;
         float k = controls->Animate("nav" + label, selected ? 1.f : 0.f, 20, selected ? 1.f : 0.f);
         float h = controls->Animate("roll" + label, controls->Hover(r) ? 1.f : 0.f);
-        controls->Fill(r, Rgb(Light ? 0x22222a : 0xe1e4ff, int((Light ? 16 : 25) * k + 11 * h)), 10);
+        controls->Fill(r, Themed(Rgb(0xe1e4ff, int(25 * k + 11 * h)), Rgb(0x22222a, int(16 * k + 11 * h))), 10);
         auto tint = Mix(Muted, Accent, k);
         if (page == Extensions)
             ExtensionIcon(pDraw, controls->Pos(x + 14, y - 7), fScale, Alpha(tint, fAlpha));
@@ -91,7 +106,7 @@ void CMenu::Sidebar()
             MiscIcon(pDraw, controls->Pos(x + 22, y), fScale, Alpha(tint, fAlpha));
         else
             controls->Icon(x + 22, y, icon, tint, 17.5f);
-        controls->Text(x + 46, y, label, Mix(Muted, White, std::max(k, h * .62f)), 22.6f);
+        controls->Text(x + 44, y - .5f, label, Mix(Muted, White, std::max(k, h * .62f)), 22.6f);
         if (controls->Click(r))
         {
             if (page == -1)
@@ -115,7 +130,7 @@ void CMenu::Sidebar()
     {
         controls->Clip({0, 281, 212, 93 * fNav});
         nav(Players, "Players", 0xf007, 306, true);
-        nav(World, "World", 0xf57d, 353, true);
+        nav(World, "World", 0xf7a2, 353, true);
         controls->EndClip();
     }
     float d = 92 * fNav;
@@ -129,7 +144,7 @@ void CMenu::Sidebar()
     controls->Text(75, 722, ProfileName, White, 21);
     controls->Text(75, 742, "36500 days left", Dim, 18);
     controls->Icon(188, 731, 0xf054, Ink, 14);
-    if (controls->Click(r)) Open({Profile, {206, 203, 287, 553}});
+    if (controls->Click(r)) Open({Profile, {r.Right() + 6, r.Cy() - 276.5f, 287, 553}});
 }
 void CMenu::Header()
 {
@@ -138,29 +153,26 @@ void CMenu::Header()
     controls->Rule(226, 69, 760);
     if (!bSearch)
     {
-        controls->Panel({226, 17, 157, 37}, 7, Light ? Rgb(0xe5e5e6, 120) : Rgb(0x111219, 58));
+        Items.bLiteral = true;
+        float width = clamp(roundf(controls->Width(c.sPreset, 21.5f)) + 105, 122.f, 226.f);
+        Items.bLiteral = false;
+        controls->Panel({226, 17, width, 37}, 7, Themed(Rgb(0x111219, 58), Rgb(0xe5e5e6, 120)));
         controls->Fill({270, 17, 1, 37}, Line);
-        if (controls->Tool(247, 35, 0xf0c7, "Save preset"))
+        if (controls->Tool(247, 35, fTime < savedUntil ? 0xf00c : 0xf0c7, "Save preset"))
         {
             c.Save(c.sPreset);
             c.Flush();
-            Toast(c.bFailed ? "Save failed" : "Preset saved");
+            if (!c.bFailed) savedUntil = fTime + 1.2f;
         }
-        controls->Literal(286, 36, c.sPreset, Ink, 21.5f, 0, nullptr, 69);
-        controls->Icon(362, 35, 0xf078, Ink, 12);
-        if (controls->Click({271, 17, 112, 37})) Open({Presets, {306, 19, 387, 214}});
-        if (iPage <= Legit)
-        {
-            controls->Panel({403, 17, 111, 37}, 7, Light ? Rgb(0xe5e5e6, 120) : Rgb(0x111219, 68));
-            auto &weapon = c.S("weapon", "Global");
-            if (weapon == "Global")
-                controls->Text(418, 36, weapon, Ink, 21.5f, 0, nullptr, 67);
-            else
-                controls->Literal(418, 36, weapon, Ink, 21.5f, 0, nullptr, 67);
-            controls->Icon(492, 35, 0xf078, Ink, 12);
-            if (controls->Click({403, 17, 111, 37})) Open({Weapons, {313, 6, 286, 104}});
-        }
-        if (controls->Tool(966, 35, 0xf002, "Search", Light ? Ink : Rgb(0xb8b9bd)))
+        Box name{270, 17, width - 44, 37};
+        Items.bLiteral = true;
+        Items.ChoicePreview({286, 18, width - 88, 36}, "header/preset", c.sPreset, Ink, 21.5f, controls->Hover(name));
+        Items.bLiteral = false;
+        controls->Icon(226 + width - 21, 35, 0xf078, Ink, 12);
+        if (controls->Click(name)) Open({Presets, {name.Mid() - 193.5f, -2, 387, 200}});
+        headerEnd = 226 + width;
+        if (iPage <= Legit) WeaponHeader(headerEnd + 19);
+        if (controls->Tool(966, 35, 0xf002, "Search", Themed(Rgb(0xb8b9bd), Rgb(0x28282a))))
         {
             bSearch = bFocus = true;
             fSearch = 0;
@@ -172,7 +184,7 @@ void CMenu::Header()
         float off = 400 * (1 - fSearch) * (1 - fSearch);
         Box bar{226 + off, 14, 760 - off, 45};
         controls->Shadow(bar, 13);
-        controls->Panel(bar, 13, Rgb(Light ? 0xf2f2f2 : 0x14141c));
+        controls->Panel(bar, 13, Themed(Rgb(0x14141c), Rgb(0xf2f2f2)));
         controls->Input({bar.x + 5, bar.y, bar.w - 54, 45}, "search", sSearch, "Search", bFocus);
         bFocus = false;
         if (controls->Tool(960, 36, 0xf00d, "Close search", Muted))
@@ -184,60 +196,36 @@ void CMenu::Header()
 }
 void CMenu::Content()
 {
-    auto controls = CItems::Mark();
-    Header();
-    bool filter = bSearch && !sSearch.empty();
-    auto enabled = bInput;
-    if (filter) bInput = false;
-    float a = fAlpha;
-    fAlpha *= filter ? .08f : fPage;
+    const bool enabled = bInput;
+    if (bSearch && enabled && !bUsed && (Ui::IsMouseClicked(0) || Ui::IsMouseClicked(1)))
+    {
+        float height = sSearch.empty() ? 45.f : 45.f + std::min(564.f, Results.height);
+        if (!Box{226, 14, 760, height}.Has(fX, fY))
+        {
+            Items.FinishNumber(false);
+            bSearch = bFocus = false;
+            sSearch.clear();
+            bUsed = true;
+            Ui::ClearActiveID();
+        }
+    }
+    const bool searching = bSearch;
+    if (!searching) Header();
+    bInput = enabled && !bSearch && !bUsed;
+    const float a = fAlpha;
+    fAlpha *= fPage;
     if (iPage == Inventory)
         Loadout();
     else if (iPage != Extensions)
         PageGrid();
     fAlpha = a;
     bInput = enabled;
-    if (filter)
+    if (searching)
     {
-        vector<Setting> matches;
-        const auto prefix = Prefix() + "/";
-        for (auto &[k, v] : Fields)
-            if (k.starts_with(prefix) && (Matches(k, sSearch) || Matches(Localized(v.sLabel), sSearch))) matches.push_back(v);
-        if (iPage == Inventory)
-        {
-            for (int i = 0; i < 21; i++)
-            {
-                auto id = Model(i);
-                auto &cat = pCatalog->Items[id];
-                const auto &title = ItemName(id);
-                if (Matches(title, sSearch) ||
-                    std::ranges::any_of(cat, [&](auto &f) { return Matches(f.sName, sSearch) || Matches(f.sKey, sSearch); }))
-                    matches.push_back({to_string(i), title, Arrow});
-            }
-        }
-        Box view{226, 83, 758, 662};
-        float y = 92 - controls->Scroller("results", view, 50.f * matches.size() + 20);
-        controls->Clip(view);
-        if (matches.empty()) controls->Text(604, 174, "No results", Muted, 23, .5f);
-        for (auto &field : matches)
-        {
-            Box r{237, y, 720, 47};
-            controls->Panel(r, 9);
-            if (iPage == Inventory)
-            {
-                controls->Text(253, y + 23, field.sLabel);
-                if (controls->Click(r))
-                {
-                    iSlot = std::stoi(field.sKey);
-                    Show(iSlot == 15 ? Agents : Skins);
-                    sFilter = Matches(field.sLabel, sSearch) ? string{} : sSearch;
-                    bSearch = false;
-                }
-            }
-            else
-                controls->Row(r, field);
-            y += 50;
-        }
-        controls->EndClip();
+        Header();
+        if (bSearch && !sSearch.empty())
+            SearchResults();
+        else
+            Results.query.clear();
     }
 }

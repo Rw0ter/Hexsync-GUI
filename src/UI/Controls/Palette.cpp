@@ -1,11 +1,52 @@
 #include "UI/Menu.h"
+#include "UI/Pages/PageCatalog.h"
 #include <cstdlib>
 namespace Ui = ImGui;
+namespace
+{
+struct PaletteView
+{
+    float hue, saturation, value, alpha, thumb;
+    Color preview;
+};
+PaletteView PaletteTransition(std::map<string, float> &motion, const Popup &p, float dt, bool switched, bool editing, PaletteView target)
+{
+    const auto prefix = "palette/view/" + p.sKey + "/";
+    auto &opened = motion[prefix + "opened"];
+    auto &remaining = motion[prefix + "remaining"];
+    if (editing || opened != p.fStart)
+        remaining = 0;
+    else if (switched)
+        remaining = 1;
+    opened = p.fStart;
+
+    // A reversal continues from the current frame. Only the displayed sample ever interpolates.
+    const float decay = remaining ? expf(-27.73f * dt) : 0.f;
+    remaining *= decay;
+    if (remaining < .001f) remaining = 0;
+    auto advance = [&](const char *name, float goal, bool circular = false) {
+        auto &shown = motion.try_emplace(prefix + name, goal).first->second;
+        if (!remaining) return shown = goal;
+        float distance = goal - shown;
+        if (circular) distance = std::remainder(distance, 1.f);
+        shown += (1 - decay) * distance;
+        if (circular) shown -= floorf(shown);
+        return shown;
+    };
+    // The thumb travels along a finite strip. The color takes the short route across the red seam.
+    target.thumb = advance("thumb", target.thumb);
+    target.hue = advance("hue", target.hue, true);
+    target.saturation = advance("saturation", target.saturation);
+    target.value = advance("value", target.value);
+    target.alpha = advance("alpha", target.alpha);
+    if (remaining) target.preview = ImColor::HSV(target.hue, target.saturation, target.value, target.alpha);
+    return target;
+}
+} // namespace
 void CItems::Skybox(Popup &p)
 {
     const auto b = p.Bounds;
-    auto field = Choice("Skybox", "Default|Anubis|Aztec|Baggage|Cloudy|Dust 2|Inferno|Italy|Mirage|Nuke|Overpass|Office|Train|Vertigo", 13);
-    field.sKey = p.sKey.substr(0, p.sKey.size() - 4) + "/Skybox";
+    auto field = SkyboxField(p.sKey);
     Host.Fields[field.sKey] = field;
     auto key = "sky/" + field.sKey;
     Rule(b.x + 2, b.y + 485, b.w - 4);
@@ -42,11 +83,17 @@ void CItems::Skybox(Popup &p)
 void CItems::Palette(Popup &p)
 {
     Box b = p.Bounds;
+    const int previousTab = p.iIndex;
     auto names = p.sTitle == "Log Events" ? Split("Damage Dealt|Damage Received|Missed Shots|Purchases|Votes") : vector<string>{p.sTitle};
     Color defaults[8] = {Color(p.Value.iDefault), Rgb(0xff4169), Rgb(0xff9191), Rgb(0xb4ffd2), Rgb(0xf0b4ff)};
+    bool world = p.sKey.starts_with("3//WORLD ESP/");
+    bool mouseOverride = p.sKey.ends_with("/Mouse Override/Color");
+    bool watermark = p.sKey.contains("/Watermark/");
+    bool plainChips = watermark || mouseOverride || (world && !p.sKey.ends_with("/Bomb/Colorize Effects.rgb"));
     if (PairedColor(p.sKey))
     {
         names = p.sKey.ends_with("/EFFECTS/Sunlight.rgb") ? Split("Illumination|Reflection") : Split("Primary|Secondary");
+        if (world && !plainChips) names = {"Explosion", "Light"};
         defaults[1] = GradientEnd(p.sKey);
     }
     bool sky = p.sKey.ends_with("/EFFECTS/Sky.rgb");
@@ -55,12 +102,13 @@ void CItems::Palette(Popup &p)
         names = {"Sky", "Clouds", "Sun"};
         defaults[2] = Rgb(0x404040);
     }
-    if (p.sKey.ends_with("/Watermark/Additional Colors"))
+    if (p.sKey.ends_with("/Watermark/CPU Core Colors"))
     {
-        names = {"Accent", "Text", "Background"};
-        defaults[1] = Rgb(0xe7eaff);
-        defaults[2] = Rgb(0x161822);
+        names = {"Low", "Medium", "High"};
+        defaults[2] = defaults[1];
+        defaults[1] = Rgb(0xffd2be);
     }
+    if (watermark) p.iIndex = clamp(p.iIndex, 0, int(names.size()) - 1);
     auto key = [&](int i) { return p.sKey + (i ? to_string(i) : ""); };
     auto &cfg = p.sKey.starts_with("$") ? Host.pConfig->Ui : static_cast<CValues &>(*Host.pConfig);
     bool itemColors = p.sKey.starts_with("loadout/") && p.sKey.ends_with("/Colors");
@@ -76,7 +124,7 @@ void CItems::Palette(Popup &p)
             Box tab{b.Mid() + 41.f * (i - 3.5f) - 15, b.y + 12, 30, 30};
             auto saved = Host.ReadValue(item.sKey);
             float k = Animate("item-tab/" + item.sKey, p.iIndex == i ? 1.f : Hover(tab) ? .5f : 0.f, 24, float(p.iIndex == i));
-            Fill(tab, Rgb(Light ? 0x142555 : 0xffffff, int(k * 15)), 9);
+            Fill(tab, Alpha(Themed(Rgb(0xffffff, 15), Rgb(0x142555, 15)), k), 9);
             PaintChip(tab.In(6), saved ? Color(saved) : defaults[i], 5);
             Host.Fields[item.sKey] = item;
             Host.RightClick(tab, item);
@@ -138,22 +186,24 @@ void CItems::Palette(Popup &p)
     if (!itemColors && names.size() > 1 && (!modeRow || armor))
     {
         float widths[5]{}, weights[5]{};
-        float total = -8;
+        const float gap = watermark ? 9.f : 8.f;
+        float total = -gap;
         for (int i = 0; i < (int)names.size(); ++i)
         {
             float selected = float(i == p.iIndex);
             weights[i] = Animate("tab/" + key(i), selected, 27.73f, selected);
-            widths[i] = 33 + std::min(117.f, Width(names[i], 21.5f) + 9) * weights[i];
-            total += widths[i] + 8;
+            widths[i] = (watermark ? 32 : 33) + (plainChips ? 0 : std::min(117.f, Width(names[i], 21.5f) + 9) * weights[i]);
+            total += widths[i] + gap;
         }
         float x = armor ? b.Right() - 12 - total : b.Mid() - total * .5f;
         for (int i = 0; i < (int)names.size(); ++i)
         {
-            Box r{x, b.y + 12, widths[i], 30};
+            Box r{x, b.y + (watermark ? 11 : 12), widths[i], watermark ? 32.f : 30.f};
             float hover = Animate("tab-hover/" + key(i), Hover(r) ? 1.f : 0.f, 24);
-            Fill(r, Rgb(Light ? 0x142555 : 0xffffff, int(13 * std::max(hover, weights[i]))), 10);
+            Fill(r, Alpha(Themed(Rgb(0xffffff, 13), Rgb(0x142555, 13)), std::max(hover, weights[i])), 10);
             Setting item{key(i), names[i], Swatch, (int)defaults[i]};
-            Box chip{x + 8, r.y + 6, 18, 18};
+            if (watermark && i) Host.Fields[item.sKey] = item;
+            Box chip{x + (watermark ? 7 : 8), r.Cy() - 9, 18, 18};
             PaintChip(chip, Value(item), 5);
             if (r.w > 36)
             {
@@ -163,31 +213,36 @@ void CItems::Palette(Popup &p)
             Host.RightClick(r, item);
             if (Click(r))
             {
+                if (watermark && sNumberKey.starts_with("channel/" + p.sKey)) sNumberKey.clear();
                 p.iIndex = i;
                 if (p.sTitle == "Log Events") Host.pConfig->Ui.N("LogTab") = i;
                 if (!p.sFilter.starts_with("rgb:") && !p.sFilter.starts_with("hsv:")) p.sFilter.clear();
             }
-            x += r.w + 8;
+            x += r.w + gap;
         }
     }
     if (names.size() > 1 || modeRow) Rule(b.x + 2, b.y + 49, b.w - 4);
     auto id = key(p.iIndex);
     int initial = int(defaults[p.iIndex]);
-    if (itemColors)
-        if (auto it = cfg.Numbers.find(id); it != cfg.Numbers.end() && it->second) initial = it->second;
+    if (itemColors || watermark)
+        if (auto it = cfg.Numbers.find(id); it != cfg.Numbers.end() && (watermark || it->second)) initial = it->second;
     int edit = initial;
-    int &color = itemColors ? edit : cfg.N(id, initial);
-    auto rgb = Ui::ColorConvertU32ToFloat4(color);
+    int &color = itemColors || watermark ? edit : cfg.N(id, initial);
     float h, s, v;
-    Ui::ColorConvertRGBtoHSV(rgb.x, rgb.y, rgb.z, h, s, v);
-    if (!s || (h == 0 && Host.Motion["hue" + id] > .99f)) h = Host.Motion["hue" + id];
-    if (!v) s = Host.Motion["sat" + id];
+    auto readColor = [&] {
+        auto rgb = Ui::ColorConvertU32ToFloat4(color);
+        Ui::ColorConvertRGBtoHSV(rgb.x, rgb.y, rgb.z, h, s, v);
+        if (!s || (h == 0 && Host.Motion["hue" + id] > .99f)) h = Host.Motion["hue" + id];
+        if (!v) s = Host.Motion["sat" + id];
+        return rgb.w;
+    };
     bool modelColor = p.sKey.starts_with("2/") && p.sKey.contains(" MODEL/") && names.size() == 1;
-    bool hasAlpha = esp || modelColor || p.sKey.contains("/EFFECTS/");
-    Box sv{b.x + (modelColor ? 13 : 12), b.y + (modelColor ? 61 : 60), itemColors || modelColor ? 305.f : 306.f, modelColor ? 305.f : 306.f},
+    bool hasAlpha = esp || modelColor || world || mouseOverride || p.sKey.contains("/EFFECTS/");
+    Box sv{b.x + (modelColor || watermark ? 13 : 12), b.y + (modelColor ? 61 : 60),
+           itemColors || modelColor || watermark ? 305.f : 306.f, modelColor ? 305.f : 306.f},
         hue{sv.x, b.y + 381, sv.w, 10};
     bool dirty = false;
-    float alpha = rgb.w;
+    float alpha = readColor();
     Box opacity{hue.x, hue.y + 25, hue.w, hue.h};
     if (hasAlpha && Drag(opacity.In(-7), "opacity"))
     {
@@ -212,41 +267,9 @@ void CItems::Palette(Popup &p)
         color = ImColor::HSV(h, s, v, alpha);
         if (!p.sFilter.starts_with("rgb:") && !p.sFilter.starts_with("hsv:")) p.sFilter.clear();
     }
-    Gradient(sv, 0xffffffff, ImColor::HSV(h, 1, 1), 11);
-    Gradient(sv, 0, 0xff000000, 11, true);
-    float px = clamp(sv.x + sv.w * s, sv.x + 3, sv.Right() - 3);
-    float py = clamp(sv.y + sv.h * (1 - v), sv.y + 3, sv.Bottom() - 3);
-    for (int i = 0; i < 5; i++)
-        Dot(px + 1, py + 3, 14.f - i, Rgb(0, 22));
-    Dot(px, py, 10, Rgb(0xffffff));
-    Dot(px, py, 7.5f, color);
-    Dot(hue.x + 5, hue.Cy(), 5, Rgb(0xff0010));
-    Dot(hue.Right() - 5, hue.Cy(), 5, Rgb(0xff0010));
-    for (int i = 0; i < 6; i++)
-    {
-        float a = i == 0 ? 5.f : 0.f;
-        Box strip{hue.x + 51 * i + a, hue.y, 51 - a - (i == 5 ? 5.f : 0.f), hue.h};
-        Gradient(strip, ImColor::HSV(i / 6.f, 1, 1), ImColor::HSV((i + 1) / 6.f, 1, 1));
-    }
-    px = hue.x + hue.w * h;
-    Fill({px - 7.5f, hue.y - 7.5f, 15, 25}, Rgb(0xffffff), 7.5f);
-    Fill({px - 3.5f, hue.y - 3.5f, 7, 17}, ImColor::HSV(h, 1, 1), 3.5f);
-    if (hasAlpha)
-    {
-        for (int i = 0; i < 60; ++i)
-        {
-            float left = opacity.x + 3 + i * 5;
-            Fill({left, opacity.y, 5, 5}, Rgb(i % 2 ? 0xbcbcc1 : 0x60606a));
-            Fill({left, opacity.y + 5, 5, 5}, Rgb(i % 2 ? 0x60606a : 0xbcbcc1));
-        }
-        Gradient(opacity, color & 0xffffff, color | 0xff000000, 5);
-        float marker = opacity.x + alpha * opacity.w;
-        Dot(marker, opacity.Cy() + 1, 10, Rgb(0, 76));
-        Dot(marker, opacity.Cy(), 8.5f, Rgb(0xffffff));
-        Dot(marker, opacity.Cy(), 6, color | 0xff000000);
-        Rule(b.x + 2, opacity.Cy() + 15, b.w - 4);
-    }
-    float y = b.y + (hasAlpha ? 451 : 426);
+    const int beforeInput = color;
+    Box hexChip;
+    float y = b.y + (hasAlpha ? 451 : watermark ? 428 : 426);
     bool hsv = p.sFilter == "hsv:", channels = hsv || p.sFilter == "rgb:";
     auto formatName = hsv ? "HSV" : channels ? "RGB" : "HEX";
     if (Button({b.x + 6, y - 15, 77, 31}, "format", formatName))
@@ -309,8 +332,9 @@ void CItems::Palette(Popup &p)
     else
     {
         Box field = hasAlpha ? Box{b.x + 102, y - 14, 129, 28} : Box{b.x + 185, y - 14, 103, 28};
+        if (watermark) field = {b.x + 167, y - 14, 121, 28};
         Panel(field, 7, Field);
-        PaintChip({field.x + 7, y - 7.5f, 15, 15}, color, 4);
+        hexChip = {field.x + 7, y - 7.5f, 15, 15};
         auto asText = [&] {
             string text = Display({id, "", Swatch}, color);
             if (hasAlpha) text += format("{:02X}", Color(color) >> 24);
@@ -339,6 +363,49 @@ void CItems::Palette(Popup &p)
         };
         channel(3, {b.x + 235, y - 14, 53, 28}, int(roundf(alpha * 100)), 100, writeOpacity);
     }
+    if (color != beforeInput) alpha = readColor();
+    PaletteView view{h, s, v, alpha, h, Color(color)};
+    if (names.size() > 1 || modeRow)
+    {
+        const bool editing = dirty || color != beforeInput || Host.sDrag.starts_with("channel/" + id + "/");
+        view = PaletteTransition(Host.Motion, p, Host.fDelta, p.iIndex != previousTab, editing, view);
+    }
+    Gradient(sv, 0xffffffff, ImColor::HSV(view.hue, 1, 1), 11);
+    Gradient(sv, 0, 0xff000000, 11, true);
+    float px = clamp(sv.x + sv.w * view.saturation, sv.x + 3, sv.Right() - 3);
+    float py = clamp(sv.y + sv.h * (1 - view.value), sv.y + 3, sv.Bottom() - 3);
+    for (int i = 0; i < 5; i++)
+        Dot(px + 1, py + 3, 14.f - i, Rgb(0, 22));
+    Dot(px, py, 10, Rgb(0xffffff));
+    Dot(px, py, 7.5f, view.preview);
+    Dot(hue.x + 5, hue.Cy(), 5, Rgb(0xff0010));
+    Dot(hue.Right() - 5, hue.Cy(), 5, Rgb(0xff0010));
+    for (int i = 0; i < 6; i++)
+    {
+        float a = i == 0 ? 5.f : 0.f;
+        const float segment = hue.w / 6;
+        Box strip{hue.x + segment * i + a, hue.y, segment - a - (i == 5 ? 5.f : 0.f), hue.h};
+        Gradient(strip, ImColor::HSV(i / 6.f, 1, 1), ImColor::HSV((i + 1) / 6.f, 1, 1));
+    }
+    px = hue.x + hue.w * view.thumb;
+    Fill({px - 7.5f, hue.y - 7.5f, 15, 25}, Rgb(0xffffff), 7.5f);
+    Fill({px - 3.5f, hue.y - 3.5f, 7, 17}, ImColor::HSV(view.hue, 1, 1), 3.5f);
+    if (hasAlpha)
+    {
+        for (int i = 0; i < 60; ++i)
+        {
+            float left = opacity.x + 3 + i * 5;
+            Fill({left, opacity.y, 5, 5}, Rgb(i % 2 ? 0xbcbcc1 : 0x60606a));
+            Fill({left, opacity.y + 5, 5, 5}, Rgb(i % 2 ? 0x60606a : 0xbcbcc1));
+        }
+        Gradient(opacity, view.preview & 0xffffff, view.preview | 0xff000000, 5);
+        float marker = opacity.x + view.alpha * opacity.w;
+        Dot(marker, opacity.Cy() + 1, 10, Rgb(0, 76));
+        Dot(marker, opacity.Cy(), 8.5f, Rgb(0xffffff));
+        Dot(marker, opacity.Cy(), 6, view.preview | 0xff000000);
+        Rule(b.x + 2, opacity.Cy() + 15, b.w - 4);
+    }
+    if (hexChip.w) PaintChip(hexChip, view.preview, 4);
     Box library{b.Right() - 37, y - 15, 30, 30};
     for (int i = 0; i < 4; ++i)
     {
@@ -355,6 +422,11 @@ void CItems::Palette(Popup &p)
     {
         Host.RightClick(sv, {id, names[p.iIndex], Swatch, 0});
         if (edit != initial) cfg.N(id) = Color(edit) == defaults[p.iIndex] ? 0 : edit;
+    }
+    if (watermark)
+    {
+        Host.RightClick(sv, {id, names[p.iIndex], Swatch, int(defaults[p.iIndex])});
+        if (edit != initial) cfg.N(id) = int(Color(edit) | 0xff000000);
     }
     if (sky) Skybox(p);
     if (esp || !p.Rows.empty())
@@ -383,7 +455,8 @@ void CItems::FavoritesPane(Popup &p)
     auto b = p.Bounds;
     auto &ui = Host.pConfig->Ui;
     bool item = p.Value.sKey.starts_with("loadout/") && p.Value.sKey.contains("/Colors");
-    int color = item ? p.Value.iDefault : Base(p.Value);
+    bool watermark = p.Value.sKey.contains("/Watermark/");
+    int color = item || watermark ? p.Value.iDefault : Base(p.Value);
     Text(b.x + 15, b.y + 20, "Saved colors", White, 20, 0, Host.pBold);
     for (int i = 0; i < 12; ++i)
     {
@@ -408,7 +481,7 @@ void CItems::FavoritesPane(Popup &p)
             }
             else
             {
-                Base(p.Value) = slot;
+                Base(p.Value) = watermark ? int(Color(slot) | 0xff000000) : slot;
                 if (Host.iDepth && !Host.Stack[Host.iDepth - 1].sFilter.starts_with("rgb:") &&
                     !Host.Stack[Host.iDepth - 1].sFilter.starts_with("hsv:"))
                     Host.Stack[Host.iDepth - 1].sFilter.clear();

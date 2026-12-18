@@ -14,7 +14,7 @@ inline constexpr const char *SortNames[] = {"Rarity", "Newest", "Name"};
 
 constexpr Color Rarity(int rank)
 {
-    constexpr int colors[] = {0xd9d3c8, 0x75a5cf, 0x4962ff, 0x904bff, 0xd334e6, 0xf04a4d, 0xffc259};
+    constexpr int colors[] = {0xd9d2c5, 0x5e98d9, 0x4b69ff, 0x8847ff, 0xd32ce6, 0xeb4b4b, 0xe4ae39};
     return Rgb(colors[clamp(rank, 0, 6)]);
 }
 

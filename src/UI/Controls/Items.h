@@ -8,9 +8,20 @@ class CItems
     bool bNumberFocus = false, bBarHint = false, bLiteral = false;
     Setting NumberEdit;
     Box NumberBox;
+    ImVec2 measuredHint{};
     friend class CMenu;
     explicit CItems(CMenu &owner) : Host(owner) {}
-    static string ShortSelection(const Setting &s, int mask);
+    struct PreviewMotion
+    {
+        string text;
+        int frame = -1;
+        float seconds = 0;
+    };
+    std::map<string, PreviewMotion> previews;
+    void ChoicePreview(Box area, const string &key, const string &text, Color tint, float size, bool hovered, float align = 0,
+                       float stretch = 1);
+    void ScrollText(Box area, const string &text, Color tint, float size, float width, float offset, float stretch = 1);
+    void Describe(Box anchor, const Setting &field, bool compact);
     static bool PairedColor(const string &key);
     static Color GradientEnd(const string &key);
     inline static thread_local CMenu *Current = nullptr;
@@ -32,6 +43,8 @@ class CItems
     void FinishNumber(bool cancel);
     float Animate(const string &id, float target, float speed = 16, float initial = 0);
     ImVec2 Pos(float x, float y) const;
+    Box HintBounds(Box anchor, float width, float height, float gap = 19) const;
+    void DrawHints();
     void Clip(Box r);
     void EndClip();
     void Fill(Box r, Color c, float radius = 0);
@@ -41,6 +54,19 @@ class CItems
     void Panel(Box r, float radius = 18, Color c = Card);
     void Shadow(Box r, float radius, Color c = Rgb(0, 135), int width = 14);
     void Dot(float x, float y, float r, Color color);
+    void HotkeysGlyph(float left, float cy, float z, Color marker)
+    {
+        float first = cy - 6.5f * z;
+        Dot(left + 1.5f * z, first, 1.65f * z, marker);
+        Fill({left + z, first, 1.5f * z, 11 * z}, marker, z);
+        Fill({left + 5 * z, first - .5f * z, 11 * z, 2 * z}, marker, z);
+        for (float y : {first + 5.5f * z, first + 10.5f * z})
+        {
+            Fill({left + z, y - z, 4 * z, 2 * z}, marker, z);
+            Dot(left + 5.5f * z, y, 1.65f * z, marker);
+            Fill({left + 9 * z, y - z, 7 * z, 2 * z}, marker, z);
+        }
+    }
     void Rule(float x, float y, float w);
     void Gradient(Box r, Color left, Color right, float radius = 0, bool vertical = false);
     void Text(float x, float cy, const string &text, Color color = Ink, float size = 22, float align = 0, ImFont *font = nullptr, float max = 0);

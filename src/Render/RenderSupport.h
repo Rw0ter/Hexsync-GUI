@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 #include <windows.h>
+#include "Render/AssetProvider.h"
 
 namespace RenderSupport
 {
@@ -20,9 +21,9 @@ inline void Check(HRESULT h)
 
 inline std::span<BYTE> Resource(int id)
 {
-    auto r = FindResourceW(nullptr, MAKEINTRESOURCEW(id), RT_RCDATA);
-    if (!r) throw std::runtime_error("Missing resource " + std::to_string(id));
-    return {(BYTE *)LockResource(LoadResource(nullptr, r)), SizeofResource(nullptr, r)};
+    auto bytes = AssetProvider()->ById(static_cast<UINT>(id));
+    if (bytes.empty()) throw std::runtime_error("Empty resource " + std::to_string(id));
+    return bytes;
 }
 
 struct Reader

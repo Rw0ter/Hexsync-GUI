@@ -16,7 +16,7 @@ constexpr char kNames[] = "USP消音版|新星|法玛斯|双持贝瑞塔|MAG-7|M
                           "AUG|野牛|CZ75|P2000|M249|MP9|内格夫|P250|P90|SCAR-20|SG 553|XM1014|"
                           "刺刀|鲍伊猎刀|蝴蝶刀|求生匕首|系绳匕首|海豹短刀|CT 匕首|T 匕首|弯刀|折叠刀|穿肠刀|"
                           "爪子刀|廓尔喀刀|折刀|流浪者匕首|暗影双匕|骷髅匕首|短剑|猎杀者匕首|锯齿爪刀|熊刀|"
-                          "血猎手套|狂牙手套|裹手|九头蛇手套|摩托手套|驾驶手套|专业手套|运动手套|默认手套|布章|音乐盒";
+                          "血猎手套|狂牙手套|裹手|九头蛇手套|摩托手套|驾驶手套|专业手套|运动手套|默认手套|胸章|音乐盒";
 const auto Names = Split(kNames);
 constexpr const char *Columns[] = {"Pistols", "Mid-Tier", "Rifles"};
 } // namespace
@@ -49,7 +49,9 @@ string CMenu::ItemKey(int model)
 int CMenu::Model(int slot)
 {
     const int fallback = Default[Team()][slot];
-    int index = pConfig->N(SlotKey() + to_string(slot), fallback);
+    auto it = pConfig->Numbers.find(SlotKey() + to_string(slot));
+    if (it == pConfig->Numbers.end()) return fallback;
+    int index = it->second;
     return index >= 0 && index < int(pCatalog->Items.size()) ? index : fallback;
 }
 
@@ -120,9 +122,8 @@ Color CMenu::ItemColor(int id, int skin, int channel)
 
 int CMenu::ReadValue(const string &key) const
 {
-    if (auto i = Active.find(key); i != Active.end()) return i->second;
-    if (auto i = pConfig->Numbers.find(key); i != pConfig->Numbers.end()) return i->second;
-    return 0;
+    auto i = Active.find(key);
+    return ApplyItems(key, i == Active.end() ? pConfig->Number(key) : i->second);
 }
 
 void CMenu::Artwork(const string &key, Box area)
@@ -151,8 +152,8 @@ void CMenu::Loadout()
         controls->Picture(i ? "t" : "ct", {x + 8, 86, 23, 23});
         if (on)
         {
-            Color ct = Light ? Rgb(0x195687) : Rgb(0x8fc6ff);
-            Color t = Light ? Rgb(0x925500) : Rgb(0xeab447);
+            Color ct = Themed(Rgb(0x8fc6ff), Rgb(0x195687));
+            Color t = Themed(Rgb(0xeab447), Rgb(0x925500));
             controls->Text(x + 38, 98, i ? "T Loadout" : "CT Loadout", i ? t : ct, 22.5f, 0, pBold);
         }
         if (controls->Click(button))
@@ -171,8 +172,9 @@ void CMenu::Loadout()
         iSlot = 15;
         Show(Agents);
     }
-    const Color idle = Light ? Card : Rgb(0x1a1b24, 153);
-    const Color hovered = Light ? Mix(Card, Field, .45f) : Rgb(0x22232c, 169);
+    constexpr Color lightCard = Rgb(0xf1f1f1, 142), lightField = Rgb(0xcfcfd1, 175);
+    const Color idle = Themed(Rgb(0x1a1b24, 153), lightCard);
+    const Color hovered = Themed(Rgb(0x22232c, 169), Mix(lightCard, lightField, .45f));
     for (int i = 0; i < 21; i++)
     {
         bool bSmall = i >= 15;
@@ -190,7 +192,7 @@ void CMenu::Loadout()
         }
         else
         {
-            constexpr ImVec2 sizes[] = {{62, 53}, {52, 55}, {64, 52}, {61, 54}, {59, 52}, {48, 46}};
+            constexpr ImVec2 sizes[] = {{62, 53}, {68, 54}, {64, 52}, {61, 54}, {59, 52}, {48, 46}};
             auto size = sizes[i - 15];
             if (i == 15)
             {

@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include "UI/Controls/Items.h"
 class CMenu : public std::enable_shared_from_this<CMenu>
 {
@@ -9,7 +10,47 @@ class CMenu : public std::enable_shared_from_this<CMenu>
     shared_ptr<CGraphics> pGraphics;
     ImDrawList *pDraw = nullptr;
     ImFont *pFont = nullptr, *pBold = nullptr, *pIcons = nullptr;
-    float fX = 0, fY = 0, fScale = 1, fMargin = 20, fAlpha = 1, fTime = 0, fDelta = 0;
+    ImFont *pLogFont = nullptr;
+    float fX = 0, fY = 0, fScale = 1, fAlpha = 1, fTime = 0, fDelta = 0;
+    ImVec2 Origin{}, MenuOrigin{}, DragOffset{};
+    float headerEnd = 684, savedUntil = -1;
+    ImVec2 PopupLimit{1000, 766};
+    float fVisibility = 0, fIntro = 0;
+    void DrawEntrance();
+    void PlaceMenu(ImVec2 room, bool focused);
+    void DrawMenu(bool focused);
+    struct ResultGroup
+    {
+        Page page;
+        string section;
+        vector<string> path;
+        vector<Setting> fields;
+        bool WorldItems() const
+        {
+            return page == World && section == "WORLD ESP" && !path.empty() &&
+                   (path[0] == "Bomb" || path[0] == "Weapons" || path[0] == "Hostages" || path[0] == "Grenades");
+        }
+        bool GrenadeSections() const { return WorldItems() && path.size() == 1 && path.front() == "Grenades" && fields.size() == 7; }
+        float Height() const
+        {
+            if (path.empty()) return 48.3f * fields.size() - 2;
+            return 39.5f * fields.size() + (GrenadeSections() ? 41.5f : WorldItems() ? 16.5f : 0.f);
+        }
+    };
+    struct SearchCache
+    {
+        string query, weapon;
+        int map = -1, team = -1, watermarkItems = -1;
+        vector<ResultGroup> groups;
+        float height = 0;
+    } Results;
+    void CollectResults();
+    void SearchResults();
+    void LocateResult(const ResultGroup &group);
+    void LocatePlayerItem(const string &key);
+    vector<string> pendingPath;
+    bool FollowResult(const Setting &field, Box button);
+    void DrawPointer();
     bool bInput = false, bUsed = false, bSearch = false, bFocus = false, bClosing = false, bExpanded = false;
     bool bActive = false, bMoving = false;
     float fNav = 0, fPage = 0, fLayer = 0, fNotice = 0, fSearch = 0;
@@ -35,16 +76,70 @@ class CMenu : public std::enable_shared_from_this<CMenu>
     Box ClosingBounds;
     float fClosed = -1;
     void FinishClose();
+    void FinishEdits();
     std::map<string, float> Motion, Scroll;
     std::map<string, Setting> Fields;
     std::map<string, int> Active;
     std::map<string, string> Winners;
+    // Each multi-select can have both a whole selection and independent item overrides.
+    std::map<string, std::map<int, string>> ItemWinners;
+    int ApplyItems(const string &key, int selection) const
+    {
+        if (auto items = ItemWinners.find(key); items != ItemWinners.end())
+            for (const auto &[bit, id] : items->second)
+                selection = pConfig->Number(id + "value") ? selection | bit : selection & ~bit;
+        return selection;
+    }
+    struct HotkeyHud;
+    shared_ptr<HotkeyHud> pHotkeyHud;
+    struct FrameReadout
+    {
+        float fps = 0, low = 0;
+        bool unstable = false;
+        int lastFrame = -1, count = 0;
+        double elapsed = 0;
+
+        void Step(int frame, float seconds, float initialFps, float low1Fps, bool spike)
+        {
+            if (frame == lastFrame) return;
+            if (lastFrame < 0 || frame - 1 != lastFrame || (std::isfinite(seconds) && seconds >= 1))
+            {
+                count = 0;
+                elapsed = 0;
+                fps = std::isfinite(initialFps) && initialFps > 0 ? initialFps : 0;
+                low = low1Fps;
+            }
+            lastFrame = frame;
+            unstable = spike; // Preserve the sampler's immediate warning and its decay.
+            if (!std::isfinite(seconds) || seconds <= 0 || seconds >= 1) return;
+            ++count;
+            elapsed += seconds;
+            // Publish both numbers together. Count frames over real time, including slow frames.
+            if (elapsed < 1.0 - 1e-7) return;
+            fps = float(count / elapsed);
+            low = low1Fps;
+            count = 0;
+            elapsed = 0;
+        }
+    } frameReadout;
     CValues MapCopy;
     string sMapSource;
     void Discard(const string &id);
-    void CancelBlank();
+    bool PreviewHotkey() const
+    {
+        auto demo = pConfig->Numbers.find("preview/min-damage");
+        if (!Active.empty() || demo == pConfig->Numbers.end() || !demo->second) return false;
+        for (const auto &[id, target] : pConfig->Text)
+        {
+            if (!id.starts_with('@') || !id.ends_with('/') || target.empty()) continue;
+            auto it = pConfig->Numbers.find(id + "key");
+            if (it != pConfig->Numbers.end() && it->second >= ImGuiKey_NamedKey_BEGIN && it->second < ImGuiKey_NamedKey_END)
+                return false;
+        }
+        return true;
+    }
     void ReleaseKeys();
-    void ResetTarget(const string &key);
+    void ResetTarget(const string &key, int item = 0);
     int Effective(const string &key, int initial = 0);
     std::set<string> Toggled;
     string sFilter;
@@ -69,10 +164,16 @@ class CMenu : public std::enable_shared_from_this<CMenu>
     bool bLargeWindow = false, bInspectCloser = false;
 
     void Header();
+    void WeaponHeader(float x);
+    void WeaponPane(Popup &p);
+    void FinishWeaponRename(Popup &p, bool cancel);
+    void FinishRename(Popup &p, bool cancel);
+    float ConfigHeight(const Popup &p) const;
     void Go(int page);
     void Show(Layer layer);
     void Back();
     void Open(Popup popup);
+    void FitPopup(Popup &popup, bool opening = false);
     void Close();
     void RenderPane(Popup &popup);
 
@@ -97,16 +198,31 @@ class CMenu : public std::enable_shared_from_this<CMenu>
     int &Skin(int model);
 
     void Submenu(Setting value, Box r);
+    int WatermarkLayoutMask();
+    static bool WatermarkRowVisible(const Setting &row, int items);
+    void UpdateWatermarkPane(Popup &popup);
 
     void PaneRows(Popup &popup);
     void SoundPanel(Popup &popup);
 
     void PresetPane(Popup &popup);
     void HotkeyPane(Popup &popup);
+    void SizeHotkeyContext(Popup &popup);
     void RightClick(Box r, const Setting &field);
     void Hotkeys();
     void Indicators();
     void WindowsPreview(float z);
+    Box DrawWatermark(float z);
+    void DrawIndicators(float z);
+    Box HudPosition(const string &id, Box bounds);
+    void HudPanel(Box bounds, float radius, Color background, float opacity = 1.f);
+    // Both floating list headers have the same tinted surface and a fine inner rim.
+    void HudTitle(Box box, float radius, Color tint, float opacity)
+    {
+        HudPanel(box, radius, tint, .95f * opacity);
+        const float coverage = opacity * (tint >> 24) / 255.f;
+        if (coverage > 0) Items.Border(box, radius, Alpha(Rgb(0, 46), coverage));
+    }
 
     string Prefix();
     void BindEditor(Setting field, string key);
@@ -115,17 +231,10 @@ class CMenu : public std::enable_shared_from_this<CMenu>
 
   public:
     static shared_ptr<CMenu> Mark();
-    std::unique_ptr<ImDrawList> ItemDraw;
-    ImVec2 CardSize{};
-    RECT CardPosition(POINT origin, RECT monitor) const;
-    ImVec2 PopupLimit{1000, 766};
-    vector<RECT> PopupRegion() const;
     void Init(shared_ptr<CGraphics> graphics);
-    void SetInspectorOpen(bool open) { bLargeWindow = open; }
     void ExitPreview()
     {
-        CancelBlank();
-        Stack.clear();
+        FinishEdits();
         sCapture.clear();
         sDrag.clear();
         Overlay = Previous;
@@ -134,11 +243,9 @@ class CMenu : public std::enable_shared_from_this<CMenu>
     int UiValue(const string &key, int initial = 0) const
     {
         auto it = Active.find(key);
-        return it == Active.end() ? pConfig->Ui.N(key, initial) : it->second;
+        return ApplyItems(key, it == Active.end() ? pConfig->Ui.N(key, initial) : it->second);
     }
     float Scale(float dpi) const;
-    void Render(float scale, bool focused, float progress = -1);
-    bool bHidden = false, bQuit = false, bMinimize = false;
-    bool CanMove(int x, int y) const;
-    Layer CurrentLayer() const { return Overlay; }
+    void Render(float scale, bool focused);
+    bool bHidden = false;
 };

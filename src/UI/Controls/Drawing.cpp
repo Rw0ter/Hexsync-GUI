@@ -44,7 +44,7 @@ float CItems::Animate(const string &id, float target, float speed, float initial
 }
 ImVec2 CItems::Pos(float x, float y) const
 {
-    return {(x + Host.fMargin) * Host.fScale, (y + Host.fMargin) * Host.fScale};
+    return {(x + Host.Origin.x) * Host.fScale, (y + Host.Origin.y) * Host.fScale};
 }
 void CItems::Clip(Box r)
 {
@@ -108,7 +108,7 @@ void CItems::Text(float x, float y, const string &value, Color c, float size, fl
     if (font != Host.pIcons && std::ranges::any_of(s, [](unsigned char c) { return c >= 128; })) font = Host.pFont;
     if (s.empty()) return;
     if (!font) font = Host.pFont;
-    if (Light && (c & 0xffffff) == (Accent & 0xffffff)) c = Mix(c, Rgb(0x111338, c >> 24), .43f);
+    if (ThemeLevel > 0 && (c & 0xffffff) == (Accent & 0xffffff)) c = Mix(c, Rgb(0x111338, c >> 24), .43f * ThemeLevel);
     float w = Width(s, size, font);
     float left = x - align * (max > 0 ? std::min(max, w) : w);
     if (max > 0) Clip({left, y - size, max, size * 2});

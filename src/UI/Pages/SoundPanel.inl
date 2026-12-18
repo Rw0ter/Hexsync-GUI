@@ -82,7 +82,7 @@ void CMenu::SoundPanel(Popup &p)
             float active = controls->Animate("sound-icon/" + field.sKey, float(on), 26, float(on));
             if (controls->Hover(target))
             {
-                controls->Fill(target.In(2), Rgb(Light ? 0x142555 : 0xffffff, 17), 7);
+                controls->Fill(target.In(2), Themed(Rgb(0xffffff, 17), Rgb(0x142555, 17)), 7);
                 HintBox = target;
                 sHint = SoundMarks[j];
             }

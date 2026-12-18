@@ -6,41 +6,23 @@ namespace Ui = ImGui;
 using ItemData::Rarity;
 using ItemData::Subtitle;
 
-RECT CMenu::CardPosition(POINT origin, RECT monitor) const
-{
-    LONG w = LONG(CardSize.x), h = LONG(CardSize.y);
-    LONG x = origin.x + lroundf((HintBox.Right() + fMargin + 2) * fScale);
-    LONG y = origin.y + lroundf((HintBox.Cy() + fMargin) * fScale) - h / 2;
-    if (x + w > monitor.right) x = origin.x + lroundf((HintBox.x + fMargin - 2) * fScale) - w;
-    x = clamp(x, monitor.left, std::max(monitor.left, monitor.right - w));
-    y = clamp(y, monitor.top, std::max(monitor.top, monitor.bottom - h));
-    return {x, y, x + w, y + h};
-}
-
 void CMenu::ItemCard()
 {
     auto controls = CItems::Mark();
-    auto previousDraw = pDraw;
-    const float previousMargin = fMargin;
+    const auto previousOrigin = Origin;
     const float previousAlpha = fAlpha;
     auto beginCard = [&](float width, float height, float opacity) {
-        CardSize = {ceilf((width + 32) * fScale), ceilf((height + 32) * fScale)};
-        if (!ItemDraw) ItemDraw = std::make_unique<ImDrawList>(Ui::GetDrawListSharedData());
-        fMargin = 16;
-        fAlpha = opacity;
-        pDraw = ItemDraw.get();
-        pDraw->_ResetForNewFrame();
-        pDraw->PushClipRect({0, 0}, CardSize, false);
-        pDraw->PushTexture(Ui::GetIO().Fonts->TexRef);
+        HintRegion = controls->HintBounds(HintBox, width, height);
+        Origin.x += HintRegion.x;
+        Origin.y += HintRegion.y;
+        fAlpha *= opacity;
         Box box{0, 0, width, height};
         controls->Shadow(box, 12, Rgb(0, 158), 16);
-        controls->Panel(box, 12, Light ? Rgb(0xf5f5f7, 247) : Rgb(0x15141d, 245));
+        pGraphics->Blur(pDraw, controls->Pos(0, 0), controls->Pos(width, height), 12 * fScale, fAlpha);
+        controls->Panel(box, 12, Themed(Rgb(0x15141d, 245), Rgb(0xf5f5f7, 247)));
     };
     auto endCard = [&]() {
-        pDraw->PopTexture();
-        pDraw->PopClipRect();
-        pDraw = previousDraw;
-        fMargin = previousMargin;
+        Origin = previousOrigin;
         fAlpha = previousAlpha;
     };
 
@@ -76,23 +58,61 @@ void CMenu::ItemCard()
 
     const auto &finish = pCatalog->Items[iCard][iCardSkin];
     const bool painted = iCardSkin > 0 && iCard < 86;
-    const bool swatch = Overlay == Skins && iCard < 86;
+    const bool collectible = iCard == 86 || iCard == 87;
+    const bool swatch = Overlay == Skins;
+    if (collectible)
+    {
+        // The collectible caption mixes semibold Latin and the regular CJK fallback.
+        const auto &name = finish.sName;
+        auto caption = [&](bool paint, float scale) {
+            float width = 0;
+            const char *start = name.data(), *end = start + name.size();
+            while (start < end)
+            {
+                bool latin = static_cast<unsigned char>(*start) < 128;
+                auto next = start + 1;
+                while (next < end && (static_cast<unsigned char>(*next) < 128) == latin)
+                    ++next;
+                auto font = latin ? pBold : pFont;
+                float size = (latin ? 22.25f : 23.25f) * scale;
+                if (paint)
+                {
+                    auto pos = controls->Pos(12 + width, 23 - size * .5f);
+                    pDraw->AddText(font, size * fScale, pos, Alpha(Rarity(finish.iRank), fAlpha), start, next);
+                }
+                width += font->CalcTextSizeA(size * fScale, FLT_MAX, 0, start, next).x / fScale;
+                start = next;
+            }
+            return width;
+        };
+        float width = caption(false, 1.f);
+        float available = std::max(1.f, PopupLimit.x + Origin.x - 38);
+        float scale = std::min(1.f, available / std::max(1.f, width));
+        beginCard(roundf(width * scale) + 24, 46, fCardAlpha);
+        caption(true, scale);
+        endCard();
+        return;
+    }
     auto key = ItemKey(iCard);
     auto title = swatch ? finish.sName : ItemName(iCard);
     if (!swatch)
     {
-        if ((iCardSkin || iCard == 86 || iCard == 87) && finish.sName != "No Skin") title += " | " + finish.sName;
+        if (iCardSkin && finish.sName != "No Skin") title += " | " + finish.sName;
         if (iCard == 22 || (iCard >= 56 && iCard <= 76)) title = "★ " + title;
     }
     auto desc = Subtitle(finish);
-    auto body = pCatalog->Files.find("about/" + finish.sKey);
-    vector<string> paragraphs;
-    if (body != pCatalog->Files.end()) paragraphs = Split(string((char *)body->second.data(), body->second.size()), '\t');
+    auto resource = [&](const string &name) -> string {
+        auto it = pCatalog->Files.find(name);
+        if (it == pCatalog->Files.end()) return {};
+        return string((char *)it->second.data(), it->second.size());
+    };
+    auto paragraphs = Split(resource("about/" + finish.sKey), '\t');
     bool emblem = !finish.sEmblem.empty() && finish.sEmblem != "-";
-    bool ranked = painted || (CCatalog::Agent(iCard) && iCard != 24 && iCard != 34);
-    int rank = ranked && !painted ? 5 : clamp(finish.iRank, 0, 6);
+    bool agent = CCatalog::Agent(iCard) && iCard != 24 && iCard != 34;
+    bool ranked = painted || agent;
+    int rank = agent ? 5 : clamp(finish.iRank, 0, 6);
     Color tone = ranked ? Rarity(rank) : White;
-    if (Light && ranked) tone = Mix(tone, Rgb(0x141626), .34f);
+    if (ranked) tone = Mix(tone, Rgb(0x141626), .34f * ThemeLevel);
     bool compact = !ranked && iCardSkin == 0 && iCard < 86;
     if (compact)
     {

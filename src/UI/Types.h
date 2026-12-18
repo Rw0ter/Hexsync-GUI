@@ -1,6 +1,7 @@
 #pragma once
 #include "Render/Graphics.h"
 #include "State/State.h"
+#include "UI/Bindings/BindingStore.h"
 #include <format>
 #include <ranges>
 #include <set>
@@ -17,9 +18,10 @@ constexpr Color Rgb(int v, int a = 255)
 inline Color Accent = Rgb(0x96a4ff), Ink = Rgb(0xd4d4d9), White = Rgb(0xf4f5f9), Muted = Rgb(0x898b94), Dim = Rgb(0x60626e),
              Line = Rgb(0xffffff, 12), Card = Rgb(0x17181f, 181), Field = Rgb(0x20212c, 177), Red = Rgb(0xf45b61);
 inline bool Light = false;
+inline float ThemeLevel = 0.f;
 inline constexpr char ModelStyles[] = "Disabled|Shaded|Solid|Glow|Glow Outline|Iridescent|Water Flow|Glossy";
 inline constexpr char ProfileName[] = "Rw0terX";
-inline constexpr int WatermarkDefault = 1 | (1 << 3) | (1 << 21);
+inline constexpr int WatermarkDefault = 0x1f7f | (1 << 21); // Logo through Connection Status except CPU Cores, plus Username.
 inline constexpr char WatermarkOrder[] = "0123456789abcdefghijklm";
 struct Box
 {
@@ -60,6 +62,7 @@ struct Setting
     vector<string> Choices;
     bool bMore = false;
     int iColor = 0, iIcon = 0, iMin = 0;
+    int iItemMask = 0; // A switch bound to a single bit of its parent multi-select.
 };
 enum Layer
 {
@@ -91,6 +94,7 @@ enum Pane
     EspItems,
     Favorites
 };
+struct HotkeyList;
 struct Popup
 {
     Pane Type;
@@ -100,6 +104,7 @@ struct Popup
     vector<Setting> Rows;
     int iIndex = 0;
     float fStart = 0, fContent = 0;
+    shared_ptr<HotkeyList> hotkeyList;
 };
 struct Group
 {
@@ -115,3 +120,9 @@ vector<string> Split(string_view s, char sep = '|');
 bool Matches(const string &s, const string &needle);
 Color Alpha(Color c, float a);
 Color Mix(Color a, Color b, float k);
+inline Color Themed(Color dark, Color light)
+{
+    if (ThemeLevel <= 0.f) return dark;
+    if (ThemeLevel >= 1.f) return light;
+    return Mix(dark, light, ThemeLevel);
+}

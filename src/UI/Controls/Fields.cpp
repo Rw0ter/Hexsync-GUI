@@ -50,7 +50,7 @@ static int Minimum(const Setting &s)
 }
 int CItems::Value(const Setting &s)
 {
-    if (s.sUnit == ".0°") Base(s);
+    if (s.sUnit == ".0°" && Host.pConfig->Numbers.contains(s.sKey)) Base(s);
     int v = s.sKey.starts_with("$") ? Host.UiValue(s.sKey, s.iDefault) : Host.Effective(s.sKey, s.iDefault);
     return s.Type == Swatch ? v : clamp(v, s.Type == Slider ? Minimum(s) : 0, s.iMax);
 }
@@ -85,8 +85,8 @@ void CItems::SwitchAt(Box r, const string &key, bool on)
     float t = Animate("check" + key, on ? 1.f : 0.f, 23, on ? 1.f : 0.f);
     float hover = Animate("check-hover/" + key, float(Hover(r)), 20);
     if (hover > .01f) Shadow(r, r.h * .5f, Alpha(Accent, hover * (.23f + .18f * t)), 8);
-    Fill(r, Mix(Light ? Rgb(0xc8ccd9) : Rgb(0x05090f), Accent, t), r.h * .5f);
-    Dot(r.x + 12 + 16 * t, r.Cy(), 10, Mix(Light ? Rgb(0xf0f3ff) : Rgb(0x7b8792), Rgb(0xf4f5f9), t));
+    Fill(r, Mix(Themed(Rgb(0x05090f), Rgb(0xc8ccd9)), Accent, t), r.h * .5f);
+    Dot(r.x + 12 + 16 * t, r.Cy(), 10, Mix(Themed(Rgb(0x7b8792), Rgb(0xf0f3ff)), Rgb(0xffffff), t));
 }
 void CItems::FinishNumber(bool cancel)
 {
@@ -138,7 +138,7 @@ void CItems::Bar(Box r, const Setting &s, bool compact)
             Host.sDrag.clear();
         }
         float active = Animate("number-hover/" + s.sKey, editing ? 1.f : Hover(entry) ? .5f : 0.f, 18);
-        Panel(entry, 7, Mix(Field, Light ? Rgb(0xdadfea) : Rgb(0x2d2d3a), .55f * active));
+        Panel(entry, 7, Mix(Field, Themed(Rgb(0x2d2d3a), Rgb(0xdadfea)), .55f * active));
         if (editing)
         {
             NumberBox = entry;
@@ -168,7 +168,7 @@ void CItems::Bar(Box r, const Setting &s, bool compact)
     float h = compact ? 7.f : 5.f;
     Box track{r.x, r.Cy() - h / 2, r.w, h};
     float radius = compact ? 2.f : 1.5f;
-    Fill(track, Rgb(Light ? 0x142555 : 0xffffff, Light ? 27 : 12), radius);
+    Fill(track, Themed(Rgb(0xffffff, 12), Rgb(0x142555, 27)), radius);
     float filled = inset + t * width;
     if (filled > 0)
     {

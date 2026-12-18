@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <d3d11.h>
-#include <dcomp.h>
 #include <dxgi1_3.h>
 #include <memory>
 #include <span>
@@ -65,9 +64,6 @@ struct Surface
 class CGraphics
 {
 
-    ComPtr<IDCompositionDevice> pComposition;
-    ComPtr<IDCompositionTarget> pTarget;
-    ComPtr<IDCompositionVisual> pVisual;
     ComPtr<IDXGISwapChain1> pChain;
     ComPtr<ID3D11Texture2D> pFrame, pBlur, pScene, pSamples;
     ComPtr<ID3D11RenderTargetView> pView, pSceneView;
@@ -162,8 +158,7 @@ class CGraphics
     }
     std::array<ImVec2, 23> Landmarks{};
     int iWidth = 0, iHeight = 0;
-    void Init(HWND hWnd, CGraphics *shared = nullptr);
-    void ExchangeTarget(CGraphics &other);
+    void Init(HWND hWnd);
     void Resize(int w, int h);
     void Blur(ImDrawList *list, ImVec2 a, ImVec2 b, float r, float alpha);
     ImTextureID Image(const string &key, float height) { return Image(key + "@" + std::to_string(clamp(int(std::lround(height)), 6, 128))); }
