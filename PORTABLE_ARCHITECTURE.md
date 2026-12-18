@@ -30,4 +30,4 @@ The portable seam therefore stops before host hooks and before widget drawing. I
 
 ## Follow-up seam
 
-The next migration slice can add a host-owned `ITextureProvider` above `CGraphics::Image` for already-created GPU views. That should happen only when the target host can supply a stable D3D device/context and its ownership rules are documented. Until then, `IAssetProvider` is the safe byte-level seam and the existing renderer remains deterministic.\n
+The next migration slice can add a host-owned `ITextureProvider` above `CGraphics::Image` for already-created GPU views. That should happen only when the target host can supply a stable D3D device/context and its ownership rules are documented. Until then, `IAssetProvider` is the safe byte-level seam and the existing renderer remains deterministic.

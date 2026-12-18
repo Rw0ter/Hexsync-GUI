@@ -29,4 +29,4 @@ void SetAssetProvider(std::shared_ptr<IAssetProvider> provider)
     if (!provider) throw std::invalid_argument("Asset provider cannot be null");
     std::scoped_lock lock(ProviderMutex);
     Current = std::move(provider);
-}\n
+}

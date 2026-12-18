@@ -25,4 +25,4 @@ class EmbeddedAssetProvider final : public IAssetProvider
 };
 
 std::shared_ptr<IAssetProvider> AssetProvider();
-void SetAssetProvider(std::shared_ptr<IAssetProvider> provider);\n
+void SetAssetProvider(std::shared_ptr<IAssetProvider> provider);
