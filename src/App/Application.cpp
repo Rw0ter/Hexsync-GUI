@@ -68,9 +68,17 @@ void CApplication::RunFrames(HWND hWindow, CPreviewSession &oSession)
         }
 
         ImGui_ImplDX11_NewFrame();
+
+        // Win32 reads the last frame's cursor before ImGui::NewFrame resets it.
+        // Keep the system arrow over buttons and drag handles, and the I-beam over text.
+        const bool bFocused = GetFocus() == hWindow;
+
+        if (!bFocused || ImGui::GetMouseCursor() != ImGuiMouseCursor_TextInput)
+            ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
+
         ImGui_ImplWin32_NewFrame();
 
-        if (!oSession.Frame(static_cast<float>(GetDpiForWindow(hWindow)), GetFocus() == hWindow) || GetFocus() != hWindow)
+        if (!oSession.Frame(static_cast<float>(GetDpiForWindow(hWindow)), bFocused) || GetFocus() != hWindow)
             MsgWaitForMultipleObjectsEx(0, nullptr, 72, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
     }
 }
@@ -160,8 +168,7 @@ int CApplication::RunWindow(HINSTANCE hInstance) const
 
     auto &oImGuiIO = ImGui::GetIO();
 
-    // Let the Win32 class cursor follow the user's Windows pointer scheme.
-    oImGuiIO.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+    // Use Windows pointer assets from the user's cursor scheme.
     oImGuiIO.MouseDrawCursor = false;
     oImGuiIO.IniFilename = nullptr;
     oImGuiIO.LogFilename = nullptr;
