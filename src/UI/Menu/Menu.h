@@ -118,8 +118,8 @@ class CMenu
     // Input, navigation and transient text for the current frame.
     bool bInput = false, bUsed = false, bSearch = false, bFocus = false, bClosing = false, bExpanded = false;
     bool bActive = false, bMoving = false;
-    float fNav = 0, fPage = 0, fLayer = 0, fNotice = 0, fSearch = 0;
-    string sDrag, sSearch, sNotice, sHint, sCapture, sEdit;
+    float fNav = 0, fPage = 0, fLayer = 0, fSearch = 0;
+    string sDrag, sSearch, sHint, sCapture, sEdit;
     SBox rcHintBox, rcHintRegion, rcGuideBox, rcGuideRegion;
 
     // Inventory hover and drag state.
@@ -266,7 +266,6 @@ class CMenu
     void Avatar(float fPositionX, float fPositionY, float fRadius);
     void Artwork(const string &sKey, SBox rcArea);
 
-    void Toast(string sMessage);
     void Sidebar();
 
     string sExtensionsFilter;

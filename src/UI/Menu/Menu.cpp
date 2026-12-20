@@ -52,12 +52,6 @@ void CMenu::Init(shared_ptr<CGraphics> pRenderer)
     fNav = bExpanded ? 1.f : 0.f;
 }
 
-void CMenu::Toast(string sText)
-{
-    sNotice = sText;
-    fNotice = fTime + 1.8f;
-}
-
 float CMenu::Scale(float fDpi) const
 {
     int iScale = clamp(Effective("$Menu Scale", 3), 0, 6);
@@ -523,19 +517,4 @@ void CMenu::DrawMenu(bool bFocused)
 
     ItemCard();
     oItems.DrawHints();
-
-    if (fNotice > fTime || pConfig->bFailed)
-    {
-        auto sText = pConfig->bFailed ? "Could not save settings" : sNotice;
-
-        if (pConfig->ReadOnly())
-            sText = "Settings unreadable. Original file preserved.";
-
-        float fWidth = oItems.Width(sText, 20) + 42;
-        SBox rcArea{500 - fWidth / 2, 706, fWidth, 42};
-
-        oItems.Shadow(rcArea, 16);
-        oItems.Panel(rcArea, 16, CColor::Themed(CColor::Rgb(0x20212d), CColor::Rgb(0xf4f4f4)));
-        oItems.Text(500, 727, sText, CTheme::clrWhite, 20, .5f);
-    }
 }

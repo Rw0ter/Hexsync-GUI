@@ -24,18 +24,8 @@ void CMenu::FinishRename(SPopup &oPopup, bool bCancel)
     if (oPopup.eType != Presets || oPopup.sKey.empty())
         return;
 
-    if (!bCancel && oPopup.sKey != oPopup.oValue.sLabel)
-    {
-        if (pConfig->Rename(oPopup.sKey, oPopup.oValue.sLabel))
-        {
-            pConfig->Flush();
-
-            if (pConfig->bFailed)
-                Toast("Could not save settings");
-        }
-        else
-            Toast("Choose a unique, shorter name");
-    }
+    if (!bCancel && oPopup.sKey != oPopup.oValue.sLabel && pConfig->Rename(oPopup.sKey, oPopup.oValue.sLabel))
+        pConfig->Flush();
 
     oPopup.sKey.clear();
 }
@@ -83,18 +73,11 @@ void CMenu::PresetPane(SPopup &oPopup)
     auto fnCreate = [&](SPopup &oList, const string &sSource)
     {
         if (!oConfig.AddPreset(sSource))
-        {
-            Toast("Preset limit reached");
-
             return;
-        }
 
         oList.sFilter.clear();
         fnResetList();
         oConfig.Flush();
-
-        if (oConfig.bFailed)
-            Toast("Could not save settings");
     };
 
     if (oPopup.eType == Presets)
@@ -156,12 +139,7 @@ void CMenu::PresetPane(SPopup &oPopup)
         const bool bReset = pControls->Click({rcBounds.fX + 8, rcBounds.fY + 7, 110, 30});
 
         if (fnTool(fRight - 82, fTop + 1, 0xf093, "Automatic Save", oConfig.AutoSave() ? CColor::Alpha(CTheme::clrAccent, .75f) : CTheme::clrMuted, "autosave"))
-        {
             oConfig.AutoSave(!oConfig.AutoSave());
-
-            if (oConfig.bFailed)
-                Toast("Could not save settings");
-        }
 
         auto vDeleted = oConfig.Removed();
         bool bAvailable = !vDeleted.empty();
@@ -275,7 +253,8 @@ void CMenu::PresetPane(SPopup &oPopup)
             if (fnTool(rcRow.Right() - 53, rcRow.Cy() + 2, 0xf141, "Preset actions", clrColor, "actions/" + sName))
                 Open({Action, {fX, fY, 160, 142}, {}, "Preset", sName});
 
-            const bool bIcon = fnTool(rcRow.Right() - 23, rcRow.Cy() + 2, bCurrent ? 0xf0c7 : 0xf0ed, bCurrent ? "Save" : "Load", clrColor, "load/" + sName);
+            const int iIcon = bCurrent ? (fTime < fSavedUntil ? 0xf00c : 0xf0c7) : 0xf0ed;
+            const bool bIcon = fnTool(rcRow.Right() - 23, rcRow.Cy() + 2, iIcon, bCurrent ? "Save" : "Load", clrColor, "load/" + sName);
             const bool bLoadRow = !bOnName && pControls->Click(rcRow);
 
             if (bIcon || bLoadRow)
@@ -286,20 +265,16 @@ void CMenu::PresetPane(SPopup &oPopup)
                 {
                     oConfig.Save(sName);
                     oConfig.Flush();
-                    Toast(oConfig.bFailed ? "Save failed" : "Preset saved");
+
+                    if (!oConfig.bFailed)
+                        fSavedUntil = fTime + 1.2f;
                 }
                 else if (oConfig.Select(sName))
                 {
                     ForgetKeys();
                     oConfig.Flush();
-
-                    if (oConfig.bFailed)
-                        Toast("Could not save settings");
-
                     Close();
                 }
-                else
-                    Toast("Could not save settings");
             }
         }
 
@@ -339,12 +314,7 @@ void CMenu::PresetPane(SPopup &oPopup)
             if (pControls->Button(rcRow, "restore/" + sName))
             {
                 if (oConfig.Restore(sName))
-                {
                     oConfig.Flush();
-                    Toast(oConfig.bFailed ? "Could not save settings" : "Restored");
-                }
-                else
-                    Toast("Choose a unique, shorter name");
 
                 Close();
             }
@@ -380,10 +350,7 @@ void CMenu::PresetPane(SPopup &oPopup)
             auto sData = oConfig.Export(oPopup.sKey);
 
             if (!sData.empty())
-            {
                 ImGui::SetClipboardText(sData.c_str());
-                Toast("Preset copied");
-            }
 
             Close();
         }
@@ -402,12 +369,7 @@ void CMenu::PresetPane(SPopup &oPopup)
                     ForgetKeys();
 
                 oConfig.Flush();
-
-                if (oConfig.bFailed)
-                    Toast("Could not save settings");
             }
-            else
-                Toast("Keep at least one preset");
 
             Close();
         }
@@ -464,7 +426,6 @@ void CMenu::PresetPane(SPopup &oPopup)
                 if (sKey.starts_with(sPrefix))
                     oMapCopy.EditText(sKey.substr(sPrefix.size())) = sValue;
 
-            Toast("Copied");
             Close();
         }
         else if (!sMapSource.empty() && sMapSource != oPopup.sKey && fnItem("Paste", 0xf0ea))

@@ -25,12 +25,6 @@ void CMenu::ExtensionsView()
     oItems.Text(852.85f, 29, "API Docs", clrLabel, 22.83f);
     oItems.Icon(961.9f, 30.25f, 0xf00d, clrLabel, 13.2f);
 
-    if (oItems.Click(rcMarket))
-        Toast("Market is unavailable offline");
-
-    if (oItems.Click(rcDocs))
-        Toast("API Docs are unavailable offline");
-
     if (oItems.Click(rcClose))
     {
         Go(Rage, true);

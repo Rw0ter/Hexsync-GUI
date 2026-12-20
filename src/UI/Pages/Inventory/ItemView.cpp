@@ -455,7 +455,6 @@ void CMenu::ItemView(bool bLarge)
             CItemSelection::CopySettings(pConfig->mNumbers, sPrefix, sOtherItemKey);
             CItemSelection::CopySettings(pConfig->mText, sPrefix, sOtherItemKey);
             pConfig->EditNumber(sOtherSlot) = iId;
-            Toast("Applied to both teams");
         }
 
         if (bBoth && sHint == "Apply to Both Teams")

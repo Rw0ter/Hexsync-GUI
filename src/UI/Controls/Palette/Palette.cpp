@@ -739,7 +739,6 @@ void CItems::FavoritesPane(SPopup &oPopup)
             sHex += format("{:02X}", Color(iColor) >> 24);
 
         ImGui::SetClipboardText(sHex.c_str());
-        oHost.Toast("Color copied");
         oHost.Close();
     }
 }

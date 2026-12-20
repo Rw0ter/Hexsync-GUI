@@ -377,11 +377,7 @@ void CMenu::FinishWeaponRename(SPopup &oPopup, bool bCancel)
 
     if (sEdit.empty() || sEdit.size() > 54 || sEdit.find_first_not_of(" \t") != 0 ||
         sEdit.find_last_not_of(" \t") != sEdit.size() - 1 || CWeaponPresets::GroupNameTaken(oCfg, vGroups, sEdit, sId))
-    {
-        Toast("Choose a unique, shorter name");
-
         return;
-    }
 
     if (sEdit == sId)
         oCfg.mText.erase(CWeaponPresets::LabelKey(sId));

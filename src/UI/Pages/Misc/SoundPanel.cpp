@@ -20,10 +20,7 @@ void CMenu::SoundPanel(SPopup &oPopup)
         fnMode(1);
 
     if (pItems->Tool(rcBounds.fX + 282, rcBounds.fY + 25, 0xf021, "Refresh list"))
-    {
         fnMode(0);
-        Toast("List refreshed");
-    }
 
     if (pItems->Tool(rcBounds.fX + 322, rcBounds.fY + 25, 0xf07b, "Built-in Sounds", oPopup.iIndex == 2 ? CTheme::clrAccent : CTheme::clrInk))
         fnMode(2);
