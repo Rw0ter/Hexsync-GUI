@@ -1,6 +1,10 @@
-# Hexsync GUI v3.0.2
+# Hexsync GUI v3.0.3
 
 Hexsync 是一个 Windows x64 单窗口界面项目，使用 C++23、Dear ImGui v1.92.9b 和 Direct3D 11。菜单、浮窗、按键绑定、配置和物品预览都在本地运行。演示数据不连接游戏或在线服务。
+
+## v3.0.3 更新
+
+- Windows 预览中，鼠标悬停在 Presets 列表的配置名文字上即显示系统 I 形光标。移到行内空白、操作按钮或拖动区域时恢复系统箭头。光标沿用 Windows 当前指针方案。
 
 ## v3.0.2 更新
 
@@ -16,7 +20,7 @@ Hexsync 是一个 Windows x64 单窗口界面项目，使用 C++23、Dear ImGui 
 
 ## 构建
 
-1. 下载 [v3.0.2 源码](https://github.com/Rw0ter/Hexsync-GUI/archive/refs/tags/v3.0.2.zip) 并解压，或检出仓库的 `v3.0.2` 标签。
+1. 下载 [v3.0.3 源码](https://github.com/Rw0ter/Hexsync-GUI/archive/refs/tags/v3.0.3.zip) 并解压，或检出仓库的 `v3.0.3` 标签。
 2. 安装支持 `/std:c++23` 的 Visual Studio x64 C++ 工具和包含 `fxc.exe`、`rc.exe` 的 Windows SDK。建议预留 6 GiB 可用空间。
 3. 在项目根目录运行 `build.cmd`。编译完成后打开 `Release\Hexsync.exe`。资源会嵌入程序，运行时无须保留 `assets\`。分发程序时请一并保留 `Release\` 下的许可证。
 
