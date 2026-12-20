@@ -27,11 +27,14 @@
 131 RCDATA "assets/Equipment.bin"
 124 RCDATA "assets/Backdrop.jpg"
 125 RCDATA "assets/NotoSans-Medium.ttf"
+126 RCDATA "build/BackdropCrop.bin"
+127 RCDATA "build/BackdropBlur.bin"
+128 RCDATA "build/RoundedPanel.bin"
 1 ICON "assets/Hexsync.ico"
 
 1 VERSIONINFO
-FILEVERSION 3,0,0,0
-PRODUCTVERSION 3,0,0,0
+FILEVERSION 3,0,1,0
+PRODUCTVERSION 3,0,1,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -43,11 +46,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "Hexsync GUI"
-            VALUE "FileVersion", "3.0.0.0"
+            VALUE "FileVersion", "3.0.1.0"
             VALUE "InternalName", "Hexsync"
             VALUE "OriginalFilename", "Hexsync.exe"
             VALUE "ProductName", "Hexsync GUI"
-            VALUE "ProductVersion", "3.0.0"
+            VALUE "ProductVersion", "3.0.1"
         END
     END
     BLOCK "VarFileInfo"

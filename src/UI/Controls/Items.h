@@ -125,6 +125,25 @@ class CItems
     void Panel(SBox rcArea, float fRadius = 18, Color clrBackground = CTheme::clrCard);
     void Shadow(SBox rcArea, float fRadius, Color clrShadow = CColor::Rgb(0, 135), int iWidth = 14);
 
+    enum class EWindow
+    {
+        Main,
+        Popup,
+        Tooltip,
+        Search,
+        Hotkeys,
+        Presets,
+        Elements,
+        Extensions,
+        Ambience,
+        Inventory,
+        Inspector,
+        Modal
+    };
+
+    void Window(SBox rcArea, EWindow eStyle, float fOpacity = 1.f);
+    void WindowCard(SBox rcArea, Color clrTint = CTheme::clrCard, float fRadius = 15);
+
     void Dot(float fX, float fY, float fRadius, Color clrFill);
     void HotkeysGlyph(float fLeft, float fCenterY, float fHudScale, Color clrMarker);
     void Rule(float fX, float fY, float fWidth);

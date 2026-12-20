@@ -323,10 +323,14 @@ void CMenu::Header()
         fSearch = std::min(1.f, fSearch + fDelta * 7);
 
         float fOff = 400 * (1 - fSearch) * (1 - fSearch);
-        SBox rcBar{226 + fOff, 14, 760 - fOff, 45};
+        SBox rcBar{226.25f + fOff, 14.375f, 760 - fOff, 45};
 
-        oItems.Shadow(rcBar, 13);
-        oItems.Panel(rcBar, 13, CColor::Themed(CColor::Rgb(0x14141c), CColor::Rgb(0xf2f2f2)));
+        // The edited query determines the height of this same frame's window.
+        // Put its input and results above a single background capture.
+        ImDrawListSplitter oLayers;
+
+        oLayers.Split(pDraw, 2);
+        oLayers.SetCurrentChannel(pDraw, 1);
         oItems.Input({rcBar.fX + 5, rcBar.fY, rcBar.fWidth - 54, 45}, "search", sSearch, "Search", bFocus);
         bFocus = false;
 
@@ -335,6 +339,21 @@ void CMenu::Header()
             sSearch.clear();
             bSearch = false;
         }
+
+        if (bSearch && !sSearch.empty())
+        {
+            CollectResults();
+            rcBar.fHeight += std::min(562.5f, oResults.fHeight);
+        }
+        else
+            oResults.sQuery.clear();
+
+        oLayers.SetCurrentChannel(pDraw, 0);
+        oItems.Window(rcBar, CItems::EWindow::Search);
+        oLayers.Merge(pDraw);
+
+        if (bSearch && !sSearch.empty())
+            SearchResults({rcBar.fX, rcBar.fY + 45, rcBar.fWidth, rcBar.fHeight - 45});
     }
 }
 
@@ -344,9 +363,9 @@ void CMenu::Content()
 
     if (bSearch && bEnabled && !bUsed && (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1)))
     {
-        float fHeight = sSearch.empty() ? 45.f : 45.f + std::min(564.f, oResults.fHeight);
+        float fHeight = sSearch.empty() ? 45.f : 45.f + std::min(562.5f, oResults.fHeight);
 
-        if (!SBox{226, 14, 760, fHeight}.Has(fX, fY))
+        if (!SBox{226.25f, 14.375f, 760, fHeight}.Has(fX, fY))
         {
             oItems.FinishNumber(false);
             bSearch = bFocus = false;
@@ -376,12 +395,5 @@ void CMenu::Content()
     }
 
     if (bSearching)
-    {
         Header();
-
-        if (bSearch && !sSearch.empty())
-            SearchResults();
-        else
-            oResults.sQuery.clear();
-    }
 }

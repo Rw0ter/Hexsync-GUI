@@ -1,4 +1,5 @@
 #include "UI/Menu/Menu.h"
+#include "UI/Hud/HudAppearance.h"
 
 void CMenu::DrawEventLogs(float fHudScale, SBox rcWatermark)
 {
@@ -197,7 +198,7 @@ void CMenu::DrawEventLogs(float fHudScale, SBox rcWatermark)
 
     const float fShow = oItems.Animate("hud/logs/icon", fIcon, 24, fIcon);
     const float fInset = 13 + fShow * 22;
-    const float fBackground = clamp(Effective(sLog + "Background Opacity", 100), 0, 100) * .006f;
+    const float fBackground = clamp(Effective(sLog + "Background Opacity", 100), 0, 100) * .01f;
     const float fLine = clamp(Effective(sLog + "Line Opacity", 100), 0, 100) * .01f;
     float fCurrentScale = fHudScale, fWidth = 0;
 
@@ -273,22 +274,9 @@ void CMenu::DrawEventLogs(float fHudScale, SBox rcWatermark)
         const CScopedValue oFade(fAlpha, fAlpha * oRow.fAlpha);
         SBox rcPill{rcBox.fX - 26 * (1 - oRow.fAlpha) * fCurrentScale, rcBox.fY + oRow.fOffset * fUnit, oRow.fWidth, 28 * fUnit};
 
-        HudPanel(rcPill, 14 * fUnit, CColor::Rgb(0x0e0e12), fBackground);
+        const float fLocal = 1.25f * fUnit;
 
-        for (int iIndex = 3; iIndex >= 0; --iIndex)
-        {
-            float fCurrentWidth = (2 + 4 * iIndex) * fUnit;
-            float fLeft = rcPill.fX + 4 * fUnit - fCurrentWidth * .5f;
-            Color clrGlow = CColor::Alpha(oRow.clrTint, (iIndex ? .19f / iIndex : 1.f) * fLine);
-
-            oItems.Gradient(
-                {fLeft, rcPill.Cy() - 10 * fUnit, fCurrentWidth, 10 * fUnit},
-                CColor::Alpha(clrGlow, 0),
-                clrGlow,
-                0,
-                true);
-            oItems.Gradient({fLeft, rcPill.Cy(), fCurrentWidth, 10 * fUnit}, clrGlow, CColor::Alpha(clrGlow, 0), 0, true);
-        }
+        CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha}.Row(rcPill, 12 * fLocal, fLocal, fBackground, oRow.clrTint, fLine);
 
         if (fShow > 0)
         {

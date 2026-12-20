@@ -254,8 +254,12 @@ SBox CMenu::DrawWatermark(float fHudScale)
     const Color clrNormal = CHudTitle::Text();
     const Color clrWarn = Effective(sColors, CColor::Rgb(0xe1a587)), clrAlert = Effective(sColors + "1", CColor::Rgb(0xff3250));
 
-    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha}
-        .Glass(rcBox, fHeight * .5f, Effective(sColors + "2", CHudTitle::Background()), fHudScale);
+    const Color clrBackground = Effective(sColors + "2", CHudTitle::Background());
+    const float fOpacity = (clrBackground >> 24) / 255.f;
+    const float fUnit = 1.25f * fHudScale;
+
+    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha * fOpacity}
+        .Plate(rcBox, 16 * fUnit, 9 * fUnit, (clrBackground & 0xffffff) | (128u << 24), CHudTitle::Shadow());
 
     if (bAvatar)
         Avatar(rcBox.Right() - (6 + fPortrait * .5f) * fHudScale, rcBox.Cy(), fPortrait * .5f * fHudScale);

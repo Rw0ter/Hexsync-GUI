@@ -106,6 +106,7 @@ void CMenu::FinishClose()
 
         FinishRename(oLast, ImGui::IsKeyPressed(ImGuiKey_Escape, false));
         rcClosingBounds = oLast.rcBounds;
+        eClosingStyle = PaneStyle(oLast);
         fClosed = fTime;
         vPopups.pop_back();
     }
@@ -130,6 +131,40 @@ void CMenu::Close()
     bUsed = true;
     sCapture.clear();
     sDrag.clear();
+}
+
+CItems::EWindow CMenu::PaneStyle(const SPopup &oPopup)
+{
+    using EWindow = CItems::EWindow;
+
+    switch (oPopup.eType)
+    {
+    case Bindings:
+        return EWindow::Hotkeys;
+    case Presets:
+        return EWindow::Presets;
+    case EspItems:
+        return EWindow::Elements;
+    case Info:
+        return oPopup.sTitle == "Chat" ? EWindow::Popup : EWindow::Modal;
+    case Confirm:
+        return EWindow::Modal;
+    default:
+        return EWindow::Popup;
+    }
+}
+
+void CMenu::PaneBackground(SBox rcBounds, CItems::EWindow eStyle)
+{
+    if (eStyle == CItems::EWindow::Modal)
+    {
+        oItems.Window({0, 0, fCanvasWidth, fCanvasHeight}, eStyle);
+        oItems.WindowCard(rcBounds);
+
+        return;
+    }
+
+    oItems.Window(rcBounds, eStyle);
 }
 
 void CMenu::RenderPane(SPopup &oPopup)
@@ -166,8 +201,6 @@ void CMenu::RenderPane(SPopup &oPopup)
     fFactor = 1 - (1 - fFactor) * (1 - fFactor);
 
     const CScopedValue oOpacity(fAlpha, fFactor);
-    float fRadius =
-        oPopup.eType == List || oPopup.eType == PickModel || oPopup.eType == Colors || oPopup.eType == EspItems ? 17.f : 18.f;
 
     if (oPopup.eType == List || oPopup.eType == PickModel)
     {
@@ -177,25 +210,7 @@ void CMenu::RenderPane(SPopup &oPopup)
         rcBounds.fHeight -= fInset * 2;
     }
 
-    oItems.Shadow(rcBounds, fRadius, CColor::Rgb(0, 155), 14);
-    pGraphics->Blur(
-        pDraw,
-        oItems.Pos(rcBounds.fX, rcBounds.fY),
-        oItems.Pos(rcBounds.Right(), rcBounds.Bottom()),
-        fRadius * fScale,
-        fFactor);
-
-    Color clrTop = CColor::Themed(CColor::Rgb(0x0e1017, 221), CColor::Rgb(0xf1f1f1, 230));
-    Color clrBottom = CColor::Themed(CColor::Rgb(0x15151d, 225), CColor::Rgb(0xf5f5f6, 222));
-
-    if (oPopup.eType == Context || oPopup.eType == Bind)
-        clrTop = clrBottom = CColor::Themed(CColor::Rgb(0x12121a, 225), CColor::Rgb(0xf4f4f6, 227));
-
-    if (oPopup.eType == Bindings)
-        clrTop = clrBottom = CColor::Themed(CColor::Rgb(0x050810, 235), CColor::Rgb(0xf4f4f6, 235));
-
-    oItems.Gradient(rcBounds, clrTop, clrBottom, fRadius, true);
-    oItems.Border(rcBounds, fRadius);
+    PaneBackground(rcBounds, PaneStyle(oPopup));
 
     const CItems::CClipScope oClip(oItems, rcBounds);
     const CScopedId oId(iDepth);

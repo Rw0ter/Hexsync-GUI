@@ -64,7 +64,7 @@ class CMenu
         }
     } oPages;
 
-    void DrawToastGlow(SBox rcArea, float fRadius, const CEntrance::SFrame &oFrame);
+    void DrawToastPlate(SBox rcArea, const CEntrance::SFrame &oFrame);
     void DrawEntrance();
     void PlaceMenu(ImVec2 vRoom, bool bFocused);
     void DrawMenu(bool bFocused);
@@ -106,7 +106,7 @@ class CMenu
     } oResults;
 
     void CollectResults();
-    void SearchResults();
+    void SearchResults(SBox rcPane);
     void LocateResult(const SResultGroup &oGroup);
     void LocatePlayerItem(const string &sKey);
 
@@ -145,6 +145,7 @@ class CMenu
     ELayer eOverlay = None, ePrevious = None;
     vector<SPopup> vPopups;
     SBox rcClosingBounds;
+    CItems::EWindow eClosingStyle = CItems::EWindow::Popup;
     float fClosed = -1;
 
     void FinishClose();
@@ -173,6 +174,8 @@ class CMenu
 
     struct SIndicatorHud;
     shared_ptr<SIndicatorHud> pIndicatorHud;
+    struct SSpectatorHud;
+    shared_ptr<SSpectatorHud> pSpectatorHud;
 
     struct SFrameReadout
     {
@@ -274,7 +277,6 @@ class CMenu
 
     static constexpr SBox rcProfileBox{207, 454.75f, 287, 553};
     void ProfilePane(SPopup &oPopup);
-    void Silhouette(SBox rcArea);
 
     float fCanvasWidth = 1000, fCanvasHeight = 766;
     bool bLargeWindow = false, bInspectCloser = false;
@@ -294,6 +296,8 @@ class CMenu
     void Open(SPopup oPopup);
     void FitPopup(SPopup &oPopup, bool bOpening = false);
     void Close();
+    static CItems::EWindow PaneStyle(const SPopup &oPopup);
+    void PaneBackground(SBox rcBounds, CItems::EWindow eStyle);
     void RenderPane(SPopup &oPopup);
 
     void Content();
@@ -340,9 +344,9 @@ class CMenu
     void DrawEventLogs(float fHudScale, SBox rcWatermark);
     SBox DrawWatermark(float fHudScale);
     void DrawIndicators(float fHudScale);
+    void DrawSpectators(float fHudScale);
 
     SBox HudPosition(const string &sId, SBox rcBounds);
-    void HudPanel(SBox rcBounds, float fRadius, Color clrBackground, float fOpacity = 1.f);
 
     enum class EHudHeading
     {
@@ -399,6 +403,15 @@ class CMenu
     {
         pWatermarkSampler = std::move(pSource);
     }
+
+    struct SSpectator
+    {
+        string sName, sAvatar;
+        Color clrLine = CColor::Rgb(0xe6e6e6, 220);
+    };
+
+    // Optional display data belongs to this UI session, never to a saved preset.
+    void SetSpectators(vector<SSpectator> vEntries);
 
     bool bHidden = false;
 };

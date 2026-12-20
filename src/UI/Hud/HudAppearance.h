@@ -3,82 +3,6 @@
 #include "UI/Controls/Items.h"
 #include <array>
 
-// The HUD is rendered before the main panel. Use the same crop as DrawBackdrop
-// so each tap stays in screen space when the window moves or the UI is scaled.
-class CHudBackdrop
-{
-    ImDrawList &oDraw;
-    ImTextureID hTexture;
-    ImVec2 vViewport, vTexel;
-
-    ImVec2 UV(ImVec2 vPosition, float fDeltaX, float fDeltaY) const
-    {
-        return {
-            .5f + (vPosition.x - .5f * vViewport.x + fDeltaX) * vTexel.x,
-            .5f + (vPosition.y - .5f * vViewport.y + fDeltaY) * vTexel.y
-        };
-    }
-
-  public:
-    CHudBackdrop(ImDrawList &oList, ImTextureID hScene) : oDraw(oList), hTexture(hScene), vViewport(ImGui::GetIO().DisplaySize)
-    {
-        if (vViewport.x <= 0 || vViewport.y <= 0)
-        {
-            hTexture = 0;
-
-            return;
-        }
-
-        const float fAspect = (vViewport.x * 9) / (vViewport.y * 16);
-
-        vTexel = {std::min(1.f, fAspect) / vViewport.x, std::min(1.f, 1.f / fAspect) / vViewport.y};
-    }
-
-    explicit operator bool() const
-    {
-        return hTexture != 0;
-    }
-
-    // Center-first order avoids an off-center first sample in partially
-    // covered corners. Undo source-over accumulation for each new tap.
-    void Blur(ImVec2 vStart, ImVec2 vEnd, float fRadius, float fOpacity, float fSpread, bool bCompact = false) const
-    {
-        if (!hTexture || fOpacity <= 0 || vStart.x >= vEnd.x || vStart.y >= vEnd.y)
-            return;
-
-        constexpr std::array arrOffsets{0, -1, 1, -2, 2};
-        constexpr std::array arrGaussian{.402619947f, .244201342f, .054488685f};
-        constexpr std::array arrShortKernel{.5f, .25f, 0.f};
-        const auto &arrWeights = bCompact ? arrShortKernel : arrGaussian;
-        const int iCount = bCompact ? 3 : 5;
-        float fAccumulated = 1 - fOpacity;
-
-        oDraw.PushTexture(hTexture);
-
-        for (int iRow = 0; iRow < iCount; ++iRow)
-            for (int iCol = 0; iCol < iCount; ++iCol)
-            {
-                const int iX = arrOffsets[iCol], iY = arrOffsets[iRow];
-                const float fWidth = fOpacity * arrWeights[std::abs(iX)] * arrWeights[std::abs(iY)];
-
-                fAccumulated += fWidth;
-
-                const Color clrTint = CColor::Rgb(0xffffff, int(roundf(255 * fWidth / fAccumulated)));
-
-                oDraw.AddImageRounded(
-                    hTexture,
-                    vStart,
-                    vEnd,
-                    UV(vStart, iX * fSpread, iY * fSpread),
-                    UV(vEnd, iX * fSpread, iY * fSpread),
-                    clrTint,
-                    fRadius);
-            }
-
-        oDraw.PopTexture();
-    }
-};
-
 struct CHudTitle
 {
     float fSize, fHeight, fRadius;
@@ -197,36 +121,84 @@ struct CHudPainter
     CGraphics &oGraphics;
     float fScale, fAlpha;
 
-    void Panel(SBox rcBounds, float fRadius, Color clrTint, Color clrShadow, float fCoverage, float fFeatherPixels = .2f) const
+    void Plate(SBox rcBox, float fRadius, float fReach, Color clrFill, Color clrShadow) const
     {
-        if (fCoverage <= 0 || rcBounds.fWidth <= 0 || rcBounds.fHeight <= 0)
+        if (fAlpha <= 0 || rcBox.fWidth <= 0 || rcBox.fHeight <= 0)
             return;
 
-        fRadius = clamp(fRadius, 0.f, std::min(rcBounds.fWidth, rcBounds.fHeight) * .5f);
+        SPanelPaint oPaint;
 
-        auto vStart = oItems.Pos(rcBounds.fX, rcBounds.fY), vEnd = oItems.Pos(rcBounds.Right(), rcBounds.Bottom());
+        oPaint.eLayer = SPanelPaint::ELayer::Hud;
+        oPaint.clrFill = clrFill;
+        oPaint.clrShadow = clrShadow;
+        oPaint.fRadius = fRadius * fScale;
+        oPaint.fReach = fReach * fScale;
+        oPaint.fOpacity = fAlpha;
 
-        if (CHudBackdrop oBackdrop{oDraw, oGraphics.Image("backdrop")})
-            oBackdrop
-                .Blur(vStart, vEnd, fRadius * fScale, std::min(1.f, fCoverage * 1.8f) * fAlpha, clamp(3.2f * fScale, 2.25f, 4.f));
-        else
-            oGraphics.Blur(&oDraw, vStart, vEnd, fRadius * fScale, fCoverage * fAlpha);
+        const auto vStart = oItems.Pos(rcBox.fX, rcBox.fY), vEnd = oItems.Pos(rcBox.Right(), rcBox.Bottom());
 
-        // Repeated backdrop samples erase the shadow at partially covered pixels.
-        // Lay it over the blur, overlapping the fill by half a screen pixel.
-        const float fInset = std::min(.5f / fScale, .25f * std::min(rcBounds.fWidth, rcBounds.fHeight));
-
-        // The root window clips off its outermost pixel. Let the shadow reach the screen edge.
-        oDraw.PushClipRectFullScreen();
-        oItems.Shadow(rcBounds.In(fInset), std::max(0.f, fRadius - fInset), clrShadow, 12);
-        oDraw.PopClipRect();
-
-        const float fFeather = 2 * fFeatherPixels * fInset;
-
-        oItems.Fill(rcBounds.In(fFeather), clrTint, std::max(0.f, fRadius - fFeather));
+        oGraphics.Panel().Draw(oDraw, vStart, vEnd, oGraphics.Backdrop().Hud(), oPaint);
     }
 
-    void Glass(SBox rcBounds, float fRadius, Color clrTint, float fUnit) const
+    void Row(SBox rcBox, float fRadius, float fUnit, float fBackground, Color clrLine, float fLine) const
+    {
+        // The slider attenuates the tint and shadow. Active rows keep a
+        // fully sampled backdrop until the background is disabled.
+        if (fBackground > 0)
+            Plate(
+                rcBox,
+                fRadius,
+                5 * fUnit,
+                CColor::Alpha(CColor::Rgb(0, 128), fBackground),
+                CColor::Alpha(CColor::Rgb(0, 204), fBackground));
+
+        Stripe(rcBox, fUnit, clrLine, fLine);
+    }
+
+    void Stripe(SBox rcBox, float fUnit, Color clrLine, float fOpacity) const
+    {
+        if (fOpacity <= 0 || fAlpha <= 0)
+            return;
+
+        const float fRadius = 1.5f * fUnit;
+        SPanelPaint oPaint;
+
+        oPaint.eLayer = SPanelPaint::ELayer::Stripe;
+        oPaint.clrFill = clrLine;
+        oPaint.fRadius = fRadius * fScale;
+        oPaint.fReach = 5 * fUnit * fScale;
+        oPaint.fOpacity = fAlpha * fOpacity;
+
+        oGraphics.Panel()
+            .Draw(oDraw, oItems.Pos(rcBox.fX - fRadius, rcBox.fY), oItems.Pos(rcBox.fX + fRadius, rcBox.Bottom()), 0, oPaint);
+    }
+
+    void Chip(SBox rcBox, float fRadius, Color clrBackground, float fOpacity) const
+    {
+        const float fCoverage = fAlpha * fOpacity * (clrBackground >> 24) / 255.f;
+
+        if (fCoverage <= 0 || rcBox.fWidth <= 0 || rcBox.fHeight <= 0)
+            return;
+
+        if (const auto hImage = oGraphics.Backdrop().Hud())
+        {
+            const auto vStart = oItems.Pos(rcBox.fX, rcBox.fY), vEnd = oItems.Pos(rcBox.Right(), rcBox.Bottom());
+            const auto vScreen = ImGui::GetIO().DisplaySize;
+
+            oDraw.AddImageRounded(
+                hImage,
+                vStart,
+                vEnd,
+                {vStart.x / vScreen.x, vStart.y / vScreen.y},
+                {vEnd.x / vScreen.x, vEnd.y / vScreen.y},
+                CColor::Alpha(IM_COL32_WHITE, fCoverage),
+                fRadius * fScale);
+        }
+
+        oItems.Fill(rcBox, CColor::Alpha(clrBackground, 64.f / 255.f * fOpacity), fRadius);
+    }
+
+    void Title(SBox rcBounds, float fRadius, Color clrTint, float fUnit) const
     {
         const float fCoverage = (clrTint >> 24) / 255.f;
 
@@ -234,9 +206,6 @@ struct CHudPainter
             return;
 
         const auto vStart = oItems.Pos(rcBounds.fX, rcBounds.fY), vEnd = oItems.Pos(rcBounds.Right(), rcBounds.Bottom());
-
-        if (!oGraphics.Image("backdrop"))
-            oGraphics.Blur(&oDraw, vStart, vEnd, fRadius * fScale, fCoverage * fAlpha);
 
         oDraw.PushClipRectFullScreen();
         CHudEdgeShadow::Paint(

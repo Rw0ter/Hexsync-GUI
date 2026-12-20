@@ -27,6 +27,9 @@ fxc /nologo /T ps_5_0 /E PS /O3 /Fo build\PreviewPS.bin src\Render\Shaders\Previ
 fxc /nologo /T vs_5_0 /E VS /O3 /Fo build\GlowVS.bin src\Render\Shaders\Glow.hlsl || exit /b 1
 fxc /nologo /T ps_5_0 /E Horizontal /O3 /Fo build\GlowX.bin src\Render\Shaders\Glow.hlsl || exit /b 1
 fxc /nologo /T ps_5_0 /E Vertical /O3 /Fo build\GlowY.bin src\Render\Shaders\Glow.hlsl || exit /b 1
+fxc /nologo /T ps_5_0 /E Downsample /O3 /Fo build\BackdropCrop.bin src\Render\Shaders\Backdrop.hlsl || exit /b 1
+fxc /nologo /T ps_5_0 /E Gaussian /O3 /Fo build\BackdropBlur.bin src\Render\Shaders\Backdrop.hlsl || exit /b 1
+fxc /nologo /T ps_5_0 /E Panel /O3 /Fo build\RoundedPanel.bin src\Render\Shaders\RoundedPanel.hlsl || exit /b 1
 rc /nologo /fo build\Hexsync.res src\Assets\Hexsync.rc || exit /b 1
 if not defined HEX_OUTPUT set "HEX_OUTPUT=Release\Hexsync.exe"
 set "OUTPUT=%HEX_OUTPUT%"

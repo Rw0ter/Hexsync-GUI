@@ -2,8 +2,7 @@
 
 #include "UI/Core/Types.h"
 
-// All surfaces are painted over the same blurred backdrop. The content tint
-// is composited over the sidebar tint, then the cards and controls over that.
+// A window captures the layers behind it. Its cards share that image.
 struct CMenuStyle
 {
     Color clrInk, clrBright, clrMuted, clrDim;
@@ -24,6 +23,16 @@ struct CMenuStyle
     static Color Sheet()
     {
         return CColor::Themed(CColor::Rgb(0x12121a, 209), CColor::Rgb(0xf2f2f2, 200));
+    }
+
+    static Color Overlay()
+    {
+        return CColor::Themed(CColor::Rgb(0x0f0f14, 161), CColor::Rgb(0xf2f2f2, 242));
+    }
+
+    static Color Shadow()
+    {
+        return CColor::Themed(CColor::Rgb(0, 204), CColor::Rgb(0, 77));
     }
 
     static Color CardBorder()

@@ -12,7 +12,6 @@ struct CMenu::SIndicatorHud
         float fLeft = 21, fTop = .6f, fWidth = 113, fHeight = 45, fGap = 7;
         float fReferenceWidth = 2560, fReferenceHeight = 1440, fMinScale = .68f, fScale1080 = .82f;
         float fSymbolX = 27.5f, fLabelX = 76, fFont = 36, fLabelStretch = 1.075f, fValueFont = 29;
-        float fBackground = .505f, fLineHeight = 34;
     };
 
     static const SLayout oLayout;
@@ -69,60 +68,6 @@ struct CMenu::SIndicatorHud
         Ready,
         ToneCount
     };
-
-    // Integrate the soft edge of the black plate as nested contours. Each
-    // contour adds only the opacity not already supplied by the wider ones.
-    static void Plate(CItems &oItems, SBox rcBox, float fUnit, float fOpacity)
-    {
-        if (fOpacity <= 0)
-            return;
-
-        rcBox.fX -= .5f * fUnit;
-        rcBox.fY -= 1.2f * fUnit;
-        rcBox.fWidth += fUnit;
-        rcBox.fHeight += 1.4f * fUnit;
-
-        float fPrevious = 0;
-
-        for (int iIndex = 5; iIndex >= -5; --iIndex)
-        {
-            const float fAlpha = fOpacity * .5f * std::erfc((iIndex - .5f) / 2.65f);
-            const int iStep = int(roundf(255 * (fAlpha - fPrevious) / (1 - fPrevious)));
-
-            if (iStep)
-                oItems.Fill(rcBox.In(-iIndex * fUnit), CColor::Rgb(0, iStep), (21 + iIndex) * fUnit);
-
-            fPrevious = fAlpha;
-        }
-    }
-
-    static void Highlight(CItems &oItems, SBox rcBox, float fUnit, Color clrColor, float fOpacity)
-    {
-        if (fOpacity <= 0)
-            return;
-
-        const float fX = rcBox.fX + fUnit, fCenterY = rcBox.Cy() - .4f * fUnit;
-        const float fHalf = oLayout.fLineHeight * .5f * fUnit;
-
-        auto fnStripe = [&](float fLeft, float fWidth, float fStrength)
-        {
-            const Color clrPeak = CColor::Alpha(clrColor, fOpacity * fStrength);
-
-            oItems.Gradient({fLeft, fCenterY - fHalf, fWidth, fHalf}, CColor::Alpha(clrColor, 0), clrPeak, 0, true);
-            oItems.Gradient({fLeft, fCenterY, fWidth, fHalf}, clrPeak, CColor::Alpha(clrColor, 0), 0, true);
-        };
-
-        // The halo and the narrow core taper together along the vertical axis.
-        for (int iIndex = -10; iIndex < 10; ++iIndex)
-        {
-            const float fU = (iIndex + .5f) / 4.3f;
-
-            fnStripe(fX + iIndex * fUnit, fUnit, .315f * expf(-fU * fU));
-        }
-
-        for (int iIndex = -2; iIndex < 2; ++iIndex)
-            fnStripe(fX + iIndex * fUnit, fUnit, .78f * (1.16f - fabsf(iIndex + .5f) / 2.15f));
-    }
 
     static void DamageSymbol(CItems &oItems, float fCenterX, float fCenterY, float fHudScale, Color clrInk)
     {
@@ -367,8 +312,11 @@ void CMenu::DrawIndicators(float fHudScale)
         const float fCenterY = (fTop + oLayout.fHeight * .5f) * fUnit;
         SBox rcBox{oLayout.fLeft * fUnit, fTop * fUnit, (oLayout.fWidth + fExtra) * fUnit, oLayout.fHeight * fUnit};
 
-        SIndicatorHud::Plate(oItems, rcBox, fUnit, oLayout.fBackground * fBackground * fCurrentAlpha);
-        SIndicatorHud::Highlight(oItems, rcBox, fUnit, arrColors[arrTones[iIndex]], fLine * fCurrentAlpha);
+        const float fLocal = 1.25f * fUnit;
+        const SBox rcPill{rcBox.fX + fUnit, rcBox.fY, rcBox.fWidth, rcBox.fHeight};
+
+        CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha * fCurrentAlpha}
+            .Row(rcPill, 16 * fLocal, fLocal, fBackground, arrColors[arrTones[iIndex]], fLine);
 
         const auto vCurrentOrigin = oItems.Pos(rcBox.fX, fCenterY);
         const float fContentScale = fUnit / fHudScale;

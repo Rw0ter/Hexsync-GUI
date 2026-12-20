@@ -89,6 +89,8 @@ void CGraphics::Init(HWND hWindow)
     CRenderSupport::Check(pFactory->CreateSwapChainForHwnd(pDevice.Get(), hWindow, &oSwapChainDesc, nullptr, nullptr, &pChain));
     CRenderSupport::Check(pFactory->MakeWindowAssociation(hWindow, DXGI_MWA_NO_ALT_ENTER));
     InitScene();
+    oBackdrop.Init(*pDevice.Get(), pQuad.Get(), pLinear.Get());
+    oPanel.Init(*pDevice.Get());
     pCatalog->mFiles.emplace("backdrop", CRenderSupport::Resource(124));
 }
 
@@ -107,53 +109,7 @@ void CGraphics::Resize(int iClientWidth, int iClientHeight)
     CRenderSupport::Check(pChain->GetBuffer(0, IID_PPV_ARGS(&pFrame)));
     CRenderSupport::Check(pDevice->CreateRenderTargetView(pFrame.Get(), nullptr, &pView));
 
-    D3D11_TEXTURE2D_DESC oBlurDesc{};
-
-    pFrame->GetDesc(&oBlurDesc);
-    oBlurDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-    oBlurDesc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
-    oBlurDesc.MipLevels = 5;
-
-    CRenderSupport::Check(pDevice->CreateTexture2D(&oBlurDesc, nullptr, pBlur.ReleaseAndGetAddressOf()));
-    CRenderSupport::Check(pDevice->CreateShaderResourceView(pBlur.Get(), nullptr, pMips.ReleaseAndGetAddressOf()));
-
-    D3D11_SHADER_RESOURCE_VIEW_DESC oMipViewDesc{};
-
-    oMipViewDesc.Format = oBlurDesc.Format;
-    oMipViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-    oMipViewDesc.Texture2D = {4, 1};
-    CRenderSupport::Check(pDevice->CreateShaderResourceView(pBlur.Get(), &oMipViewDesc, pSoft.ReleaseAndGetAddressOf()));
-}
-
-void CGraphics::Blur(ImDrawList *pList, ImVec2 vStart, ImVec2 vEnd, float fRadius, float fAlpha)
-{
-    auto fnBlur = [](const ImDrawList *, const ImDrawCmd *pCommand)
-    {
-        auto pGraphics = static_cast<CGraphics *>(pCommand->UserCallbackData);
-        auto pDeviceContext = pGraphics->pContext.Get();
-
-        pDeviceContext->OMSetRenderTargets(0, nullptr, nullptr);
-
-        ID3D11ShaderResourceView *pNullView = nullptr;
-
-        pDeviceContext->PSSetShaderResources(0, 1, &pNullView);
-        pDeviceContext->CopySubresourceRegion(pGraphics->pBlur.Get(), 0, 0, 0, 0, pGraphics->pFrame.Get(), 0, nullptr);
-        pDeviceContext->GenerateMips(pGraphics->pMips.Get());
-        pDeviceContext->OMSetRenderTargets(1, pGraphics->pView.GetAddressOf(), nullptr);
-    };
-
-    pList->AddCallback(fnBlur, this);
-
-    ImVec2 vUvStart{vStart.x / iWidth, vStart.y / iHeight}, vUvEnd{vEnd.x / iWidth, vEnd.y / iHeight};
-
-    pList->AddImageRounded(
-        (ImTextureID)pSoft.Get(),
-        vStart,
-        vEnd,
-        vUvStart,
-        vUvEnd,
-        IM_COL32(255, 255, 255, int(255 * fAlpha)),
-        fRadius);
+    oBackdrop.Resize(*pDevice.Get(), *pFrame.Get());
 }
 
 void CGraphics::Draw(ImDrawData *pData)

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "imgui.h"
+#include "Render/Device/BackdropBlur.h"
+#include "Render/Device/RoundedPanel.h"
 #include <cstddef>
 #include <algorithm>
 #include <array>
@@ -81,12 +83,14 @@ struct SSurface
 class CGraphics
 {
     ComPtr<IDXGISwapChain1> pChain;
-    ComPtr<ID3D11Texture2D> pFrame, pBlur, pScene, pSamples;
+    ComPtr<ID3D11Texture2D> pFrame, pScene, pSamples;
     ComPtr<ID3D11RenderTargetView> pView, pSceneView;
     ComPtr<ID3D11DepthStencilView> pDepth, pSilhouette;
     ComPtr<ID3D11ShaderResourceView> pShadow;
     ComPtr<ID3D11SamplerState> pCompare;
-    ComPtr<ID3D11ShaderResourceView> pMips, pSoft, pPreview;
+    ComPtr<ID3D11ShaderResourceView> pPreview;
+    CBackdropBlur oBackdrop;
+    CRoundedPanel oPanel;
     std::array<ComPtr<ID3D11ShaderResourceView>, 3> arrProbes;
 
     ComPtr<ID3D11VertexShader> pVs;
@@ -194,7 +198,16 @@ class CGraphics
     int iWidth = 0, iHeight = 0;
     void Init(HWND hWindow);
     void Resize(int iClientWidth, int iClientHeight);
-    void Blur(ImDrawList *pList, ImVec2 vStart, ImVec2 vEnd, float fRadius, float fAlpha);
+
+    CBackdropBlur &Backdrop() noexcept
+    {
+        return oBackdrop;
+    }
+
+    CRoundedPanel &Panel() noexcept
+    {
+        return oPanel;
+    }
 
     ImTextureID Image(const string &sKey, float fIconHeight)
     {

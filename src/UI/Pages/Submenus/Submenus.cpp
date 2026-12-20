@@ -1,3 +1,4 @@
+#include "UI/Theme/MenuStyle.h"
 #include "UI/Pages/Submenus/OptionFields.h"
 #include "UI/Pages/Catalog/PageCatalog.h"
 #include "UI/Localization/Language.h"
@@ -408,7 +409,7 @@ void CMenu::PaneRows(SPopup &oPopup)
     if (oPopup.sTitle == "Hit Sound")
         return SoundPanel(oPopup);
 
-    const Color clrPanel = CColor::Themed(CColor::Rgb(0x111219, 48), CColor::Rgb(0xf1f1f1, 142));
+    const Color clrOutline = CMenuStyle::CardBorder();
     const bool bWatermark = oPopup.sTitle == "Watermark";
     const bool bViewControls = oPopup.sKey.starts_with("3//VIEW/") || oPopup.sKey.starts_with("3//WORLD ESP/Grenade Trajectory");
     const bool bRightSide = bWatermark || oPopup.sTitle == "Windows" || CMenuLayout::WorldSections(oPopup.sKey);
@@ -467,7 +468,7 @@ void CMenu::PaneRows(SPopup &oPopup)
         {
             const auto oGroup = oGroups.At(iIndex);
 
-            pItems->Panel({rcView.fX, rcBounds.fY + oGroup.fY, rcView.fWidth, oGroup.fHeight}, 18, clrPanel);
+            pItems->Border({rcView.fX, rcBounds.fY + oGroup.fY, rcView.fWidth, oGroup.fHeight}, 18, clrOutline);
 
             for (int iRow = oGroup.iStoredFirst; iRow < oGroup.iStoredEnd; ++iRow)
             {
@@ -493,10 +494,10 @@ void CMenu::PaneRows(SPopup &oPopup)
             float fRowY = rcBounds.fY + arrSectionY[iRow / 4];
 
             if (iRow % 4 == 0)
-                pItems->Panel(
+                pItems->Border(
                     {rcBounds.fX + 9, fRowY, rcBounds.fWidth - 18, iRow + 4 <= int(oPopup.vRows.size()) ? 174.f : 96.f},
                     18,
-                    clrPanel);
+                    clrOutline);
 
             float fTop = fRowY + 8.5f + 39.5f * (iRow % 4);
 
@@ -509,19 +510,19 @@ void CMenu::PaneRows(SPopup &oPopup)
 
     if (CMenuLayout::WorldOverlay(oPopup.sKey))
     {
-        pItems->Panel({rcBounds.fX + 9, rcBounds.fY + 49, rcBounds.fWidth - 18, rcBounds.fHeight - 58}, 18, clrPanel);
+        pItems->Border({rcBounds.fX + 9, rcBounds.fY + 49, rcBounds.fWidth - 18, rcBounds.fHeight - 58}, 18, clrOutline);
 
         int iNested = oPopup.oValue.bMore ? 0 : oPopup.sTitle == "Bomb" ? 2 : 1;
 
         if (iNested)
-            pItems->Panel({rcBounds.fX + 18, rcBounds.fY + 58, rcBounds.fWidth - 36, iNested == 2 ? 95.f : 56.f}, 18, clrPanel);
+            pItems->Border({rcBounds.fX + 18, rcBounds.fY + 58, rcBounds.fWidth - 36, iNested == 2 ? 95.f : 56.f}, 18, clrOutline);
 
         bool bGrenades = oPopup.sTitle == "Grenades";
 
         if (bGrenades)
         {
             pItems->Rule(rcBounds.fX + 18, rcBounds.fY + 238, rcBounds.fWidth - 36);
-            pItems->Panel({rcBounds.fX + 18, rcBounds.Bottom() - 73, rcBounds.fWidth - 36, 56}, 18, clrPanel);
+            pItems->Border({rcBounds.fX + 18, rcBounds.Bottom() - 73, rcBounds.fWidth - 36, 56}, 18, clrOutline);
         }
 
         for (int iRow = 0; iRow < int(oPopup.vRows.size()); ++iRow)
@@ -572,16 +573,16 @@ void CMenu::PaneRows(SPopup &oPopup)
         const float fInset = oPopup.sKey.starts_with("map") ? 9.5f : 10.f;
         const float fRowWidth = rcBounds.fWidth - 20;
 
-        pItems->Panel({rcBounds.fX + fInset, rcBounds.fY + 49, rcBounds.fWidth - 2 * fInset, fFirstPanelHeight}, 18, clrPanel);
+        pItems->Border({rcBounds.fX + fInset, rcBounds.fY + 49, rcBounds.fWidth - 2 * fInset, fFirstPanelHeight}, 18, clrOutline);
 
         if (iSplit)
-            pItems->Panel(
+            pItems->Border(
                 {rcBounds.fX + fInset,
                     rcBounds.fY + 59 + fFirstPanelHeight,
                     rcBounds.fWidth - 2 * fInset,
                     rcBounds.fHeight - 68 - fFirstPanelHeight},
                 18,
-                clrPanel);
+                clrOutline);
 
         float fTop = rcBounds.fY + 57.5f;
 
@@ -615,7 +616,10 @@ void CMenu::PaneRows(SPopup &oPopup)
 
             const int iEnd = nPart < vBreaks.size() ? vBreaks[nPart] : iCount;
 
-            pItems->Panel({rcBounds.fX + 9, fRowY, rcBounds.fWidth - (bWeapon ? 17 : 18), 40.f * (iEnd - iRow) + 14}, 16, clrPanel);
+            pItems->Border(
+                {rcBounds.fX + 9, fRowY, rcBounds.fWidth - (bWeapon ? 17 : 18), 40.f * (iEnd - iRow) + 14},
+                16,
+                clrOutline);
             fRowY += 7;
         }
 

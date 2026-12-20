@@ -396,18 +396,11 @@ bool CMenu::FollowResult(const SSetting &oField, SBox rcButton)
     return true;
 }
 
-void CMenu::SearchResults()
+void CMenu::SearchResults(SBox rcPane)
 {
-    CollectResults();
+    const float fHeight = rcPane.fHeight;
+    const CItems::CClipScope oClip(oItems, rcPane);
 
-    const float fHeight = std::min(564.f, oResults.fHeight);
-    SBox rcPane{226, 59, 760, fHeight};
-    SBox rcOuter{226, 14, 760, fHeight + 45};
-
-    oItems.Clip(rcPane);
-    oItems.Shadow(rcOuter, 13);
-    pGraphics->Blur(pDraw, oItems.Pos(rcOuter.fX, rcOuter.fY), oItems.Pos(rcOuter.Right(), rcOuter.Bottom()), 13 * fScale, 1);
-    oItems.Panel(rcOuter, 13, CColor::Themed(CColor::Rgb(0x14141c, 234), CColor::Rgb(0xf2f2f2, 234)));
     oItems.Rule(rcPane.fX, rcPane.fY, rcPane.fWidth);
 
     if (oResults.vGroups.empty())
@@ -416,12 +409,11 @@ void CMenu::SearchResults()
     bool bScroll = oResults.fHeight > fHeight;
     SBox rcTrack = rcPane.In(13);
     float fTop = rcPane.fY + 37 - oItems.Scroller("results", rcTrack, oResults.fHeight - 26);
-    const Color clrBackground = CColor::Themed(CColor::Rgb(0x17181f, 98), CColor::Rgb(0xe7e8eb, 125));
     const Color clrNested = CColor::Themed(CColor::Rgb(0x111219, 42), CColor::Rgb(0x111219, 4));
 
     for (const auto &oGroup : oResults.vGroups)
     {
-        SBox rcPanel{239, fTop, bScroll ? 716.f : 734.f, oGroup.Height()};
+        SBox rcPanel{rcPane.fX + 13, fTop, rcPane.fWidth - (bScroll ? 44.f : 26.f), oGroup.Height()};
 
         fTop = rcPanel.Bottom() + 46;
 
@@ -457,7 +449,7 @@ void CMenu::SearchResults()
             break;
         }
 
-        oItems.Panel(rcPanel, 18, clrBackground);
+        oItems.WindowCard(rcPanel);
 
         const bool bCompact = !oGroup.vPath.empty();
         const bool bWorld = oGroup.WorldItems();
@@ -545,6 +537,4 @@ void CMenu::SearchResults()
         if (!bSearch)
             break;
     }
-
-    oItems.EndClip();
 }

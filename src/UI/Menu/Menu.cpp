@@ -87,47 +87,6 @@ void CMenu::Theme()
     CMenuStyle::Apply();
 }
 
-void CMenu::Silhouette(SBox rcArea)
-{
-    constexpr int iCount = 52;
-
-    auto fnPoint = [&](int iIndex, float fExpansion)
-    {
-        int iCorner = iIndex / 13;
-        float fAngle = 3.14159265f + (iCorner + (iIndex % 13) / 12.f) * 1.57079633f;
-        float fCenterX = iCorner == 0 || iCorner == 3 ? rcArea.fX + 20 : rcArea.Right() - 20;
-        float fCenterY = iCorner < 2 ? rcArea.fY + 20 : rcArea.Bottom() - 20;
-
-        return oItems.Pos(fCenterX + (20 + fExpansion) * cosf(fAngle), fCenterY + (20 + fExpansion) * sinf(fAngle));
-    };
-
-    const float fStrength = std::lerp(.29f, .16f, CTheme::fThemeLevel);
-    auto fnOpacity = [fStrength](float fDistance)
-    {
-        return int(255 * fStrength * std::erfc((fDistance - 3.5f) / 7.5f));
-    };
-
-    auto vUV = ImGui::GetFontTexUvWhitePixel();
-
-    for (int iColumn = 0; iColumn < 20; ++iColumn)
-    {
-        pDraw->PrimReserve(6 * iCount, 2 * iCount);
-
-        auto uBase = pDraw->_VtxCurrentIdx;
-
-        for (int iIndex = 0; iIndex < iCount; iIndex++)
-        {
-            auto uFirst = uBase + iIndex * 2, uSecond = uBase + ((iIndex + 1) % iCount) * 2;
-
-            for (auto uOffset : {uFirst, uFirst + 1, uSecond + 1, uFirst, uSecond + 1, uSecond})
-                pDraw->PrimWriteIdx(ImDrawIdx(uOffset));
-
-            pDraw->PrimWriteVtx(fnPoint(iIndex, iColumn), vUV, CColor::Rgb(0, fnOpacity(float(iColumn))));
-            pDraw->PrimWriteVtx(fnPoint(iIndex, iColumn + 1), vUV, CColor::Rgb(0, fnOpacity(float(iColumn + 1))));
-        }
-    }
-}
-
 void CMenu::PlaceMenu(ImVec2 vRoom, bool bFocused)
 {
     auto &oValues = pConfig->oUi;
@@ -282,7 +241,28 @@ void CMenu::Render(float fInputScale, bool bFocused)
         vPopupLimit = {vRoom.x - vPoint.x, vRoom.y - vPoint.y};
     };
 
-    ImVec2 vAnchor = bLargeWindow ? ImVec2(16, 16) : vMenuOrigin;
+    ImVec2 vAnchor = vMenuOrigin;
+
+    fCanvasWidth = 1000;
+    fCanvasHeight = 766;
+
+    if (bLargeWindow)
+    {
+        auto fnExtent = [](float fLength)
+        {
+            constexpr float fStep = 32 * CMenuMetrics::fCanvasScale;
+            constexpr float fInset = 100 * CMenuMetrics::fCanvasScale;
+
+            return std::max(1.f, std::ceil((fLength - fInset) / fStep)) * fStep;
+        };
+
+        fCanvasWidth = fnExtent(vRoom.x);
+        fCanvasHeight = fnExtent(vRoom.y);
+        vAnchor = {
+            floorf((vRoom.x - fCanvasWidth) * .5f * fScale) / fScale,
+            floorf((vRoom.y - fCanvasHeight) * .5f * fScale) / fScale
+        };
+    }
 
     vAnchor.y += oReveal.fOffsetY;
     fnOrigin(vAnchor);
@@ -304,8 +284,6 @@ void CMenu::Render(float fInputScale, bool bFocused)
 
     bInput = bFocused;
     fAlpha = 1;
-    fCanvasWidth = bLargeWindow ? vRoom.x - 32 : 1000;
-    fCanvasHeight = bLargeWindow ? vRoom.y - 32 : 766;
 
     bool bNumber = !oItems.oNumberEdit.sKey.empty();
     bool bEditing = bNumber || bActive || oIO.WantTextInput;
@@ -460,12 +438,9 @@ void CMenu::DrawMenu(bool bFocused)
 
     SBox rcMain{0, 0, fCanvasWidth, fCanvasHeight};
 
-    Silhouette(rcMain);
-    pGraphics->Blur(pDraw, oItems.Pos(0, 0), oItems.Pos(rcMain.fWidth, rcMain.fHeight), 20 * fScale, 1);
-
     if (bLargeWindow)
     {
-        oItems.Fill(rcMain, CColor::Themed(CColor::Rgb(0x16161e, 253), CColor::Rgb(0xe7e7e9, 253)), 20);
+        oItems.Window(rcMain, CItems::EWindow::Inspector);
         bInput = bFocused && vPopups.empty();
 
         if (eOverlay == Inspector)
@@ -475,9 +450,8 @@ void CMenu::DrawMenu(bool bFocused)
     {
         constexpr SBox rcBody{CMenuMetrics::fRail, 0, 1000 - CMenuMetrics::fRail, 766};
 
-        oItems.Fill(rcMain, CMenuStyle::Frame(), CMenuMetrics::fMainRadius);
-        oItems.Fill(rcBody, CMenuStyle::Panel(), CMenuMetrics::fMainRadius);
-        oItems.Border(rcBody, CMenuMetrics::fMainRadius, CMenuStyle::CardBorder());
+        oItems.Window(rcMain, CItems::EWindow::Main);
+        oItems.WindowCard(rcBody, CMenuStyle::Panel(), 16);
         bInput = bFocused && vPopups.empty() && eOverlay == None && iPage != Extensions;
 
         bool bGloveNav =
@@ -491,9 +465,7 @@ void CMenu::DrawMenu(bool bFocused)
 
         if (iPage == Extensions)
         {
-            // The manager is a dark sheet over the themed, blurred navigation.
-            pGraphics->Blur(pDraw, oItems.Pos(0, 0), oItems.Pos(rcMain.fWidth, rcMain.fHeight), 20 * fScale, 1);
-            oItems.Fill(rcMain, CColor::Rgb(0x0e121c, 150), 20);
+            oItems.Window(rcMain, CItems::EWindow::Extensions);
 
             const CStateRestore oColors(
                 CTheme::fThemeLevel,
@@ -518,21 +490,16 @@ void CMenu::DrawMenu(bool bFocused)
 
         if (eOverlay != None)
         {
-            bool bFull = eOverlay == Inspector || eOverlay == PlayerLarge;
-            SBox rcArea = bFull ? rcMain : SBox(213, 0, 787, 766);
+            const bool bFull = eOverlay == Inspector || eOverlay == PlayerLarge;
+            const SBox rcArea =
+                bFull ? rcMain : SBox{CMenuMetrics::fRail, 0, 629 * CMenuMetrics::fCanvasScale, 766 - CMenuMetrics::fCanvasScale};
+            const auto eStyle = bFull                  ? CItems::EWindow::Inspector
+                                : eOverlay == Ambience ? CItems::EWindow::Ambience
+                                                       : CItems::EWindow::Inventory;
+            const float fFactor = 1 - (1 - fLayer) * (1 - fLayer);
 
             bInput = bFocused && vPopups.empty() && !bUsed;
-
-            float fFactor = 1 - (1 - fLayer) * (1 - fLayer);
-
-            pGraphics
-                ->Blur(pDraw, oItems.Pos(rcArea.fX, rcArea.fY), oItems.Pos(rcArea.Right(), rcArea.Bottom()), 19 * fScale, fFactor);
-            oItems.Fill(
-                rcArea,
-                CColor::Alpha(
-                    CColor::Themed(CColor::Rgb(0x101018, bFull ? 231 : 180), CColor::Rgb(0xe3e3e6, bFull ? 231 : 180)),
-                    fFactor),
-                19);
+            oItems.Window(rcArea, eStyle, fFactor);
             {
                 const CScopedValue oOpacity(fAlpha, fFactor);
                 const CItems::CClipScope oClip(oItems, rcArea);
@@ -549,8 +516,6 @@ void CMenu::DrawMenu(bool bFocused)
                 Back();
         }
     }
-
-    oItems.Border(rcMain, 20, iPage == Extensions ? CColor::Rgb(0x3c3c3c, 60) : CMenuStyle::CardBorder());
 
     const int iCount = (int)vPopups.size();
 
@@ -572,13 +537,9 @@ void CMenu::DrawMenu(bool bFocused)
     {
         float fFade = 1 - (fTime - fClosed) / .105f;
 
-        fAlpha = .57f * fFade * fFade;
+        const CScopedValue oOpacity(fAlpha, .57f * fFade * fFade);
 
-        auto rcBounds = rcClosingBounds.In((1 - fFade) * 4);
-
-        oItems.Shadow(rcBounds, 18, CColor::Rgb(0, 155), 14);
-        oItems.Fill(rcBounds, CColor::Themed(CColor::Rgb(0x181820), CColor::Rgb(0xf1f1f1)), 18);
-        fAlpha = 1;
+        PaneBackground(rcClosingBounds.In((1 - fFade) * 4), eClosingStyle);
     }
 
     ItemCard();

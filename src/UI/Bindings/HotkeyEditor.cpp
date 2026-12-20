@@ -680,10 +680,8 @@ void CMenu::HotkeyPane(SPopup &oPopup)
                     fCurrentX += pControls->Width(sPart, 17.f);
                 }
             }
-            pControls->Panel(
-                {rcView.fX, fTop, rcBounds.fWidth - 31, fCurrentHeight},
-                18,
-                CColor::Themed(CColor::Rgb(0x15161f, 182), CColor::Rgb(0xf9f9fb, 199)));
+
+            pControls->WindowCard({rcView.fX, fTop, rcBounds.fWidth - 31, fCurrentHeight});
 
             int iColumn = 0;
 

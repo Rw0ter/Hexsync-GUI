@@ -16,9 +16,7 @@ void CMenu::ItemCard()
 
         SBox rcBox{0, 0, fWidth, fHeight};
 
-        oItems.Shadow(rcBox, 12, CColor::Rgb(0, 158), 16);
-        pGraphics->Blur(pDraw, oItems.Pos(0, 0), oItems.Pos(fWidth, fHeight), 12 * fScale, fAlpha);
-        oItems.Panel(rcBox, 12, CColor::Themed(CColor::Rgb(0x15141d, 245), CColor::Rgb(0xf5f5f7, 247)));
+        oItems.Window(rcBox, CItems::EWindow::Tooltip);
     };
 
     auto fnEndCard = [&]()

@@ -126,7 +126,6 @@ void CMenu::DrawHotkeys(float fHudScale)
 
     const string sHotkeys = sWin + "Hotkeys/";
     bool bInvert = Effective(sHotkeys + "Style") != 0, bAlign = Effective(sHotkeys + "Right-Aligned") != 0;
-    bool bDynamic = Effective(sHotkeys + "Dynamic Header", 1) != 0;
     bool bTitle = Effective(sHotkeys + "Header", 1) != 0, bShow = Effective(sHotkeys + "Show Value", 1) != 0;
     const float fValueAlpha = oHud.oValueAlpha.Update(bShow ? 1.f : 0.f, dNow);
     bool bKey = Effective(sHotkeys + "Show Key") != 0;
@@ -198,8 +197,8 @@ void CMenu::DrawHotkeys(float fHudScale)
         for (const auto &[iBit, sId] : mItems)
             fnShowBinding(sTarget, sId, pConfig->Number(sId + "value"));
 
-    // A fresh offline profile previews the layout without creating a real binding.
-    if (PreviewHotkey())
+    // The sample row helps position the panel while editing. It is never a live shortcut.
+    if (!bHidden && PreviewHotkey())
     {
         auto sTarget = "0/" + pConfig->EditText("weapon", "Global") + "/SELECTION/Min Damage";
         const auto iValue = Effective(sTarget, 10);
@@ -257,7 +256,8 @@ void CMenu::DrawHotkeys(float fHudScale)
 
     oHud.bHadRows = bAny;
 
-    float fHeader = oHud.oHeaderAlpha.Update(bTitle && (bAny || !bDynamic || !bHidden), dNow, bFirstFrame);
+    const bool bShowHeader = bTitle && (!bHidden || bAny);
+    const float fHeader = oHud.oHeaderAlpha.Update(bShowHeader, dNow, bFirstFrame);
     float fExpansion = std::min(1.f, fExtent / (34 * fHudScale));
     const float fTitleHeight = CHudTitle::Measure(fHudScale, fRounding).fHeight;
     float fTop = bTitle ? std::lerp(fTitleHeight, 41 * fHudScale, fExpansion) : 0;
@@ -288,7 +288,8 @@ void CMenu::DrawHotkeys(float fHudScale)
 
         // The empty title keeps its left-hand icon even when anchored at the right.
         const bool bMirror = bAlign && bAny;
-        float fCurrentWidth = bDynamic && bAny ? fWidth : fMinimum * fHudScale;
+        const bool bDynamic = Effective(sHotkeys + "Dynamic Header", 1) != 0;
+        const float fCurrentWidth = bDynamic && bAny ? fWidth : fMinimum * fHudScale;
         SBox rcHeader{bAlign ? rcPanel.Right() - fCurrentWidth : rcPanel.fX, rcPanel.fY, fCurrentWidth, fTitleHeight};
 
         HudTitle(
@@ -327,13 +328,13 @@ void CMenu::DrawHotkeys(float fHudScale)
     const CItems::CClipScope oClip(
         oItems,
         {bAlign ? rcView.Right() - fClipWidth : rcView.fX, rcView.fY, fClipWidth, fHeight + 28 * fHudScale});
-    const CHudBackdrop oBackdrop(*pDraw, pGraphics->Image("backdrop"));
+    const CHudPainter oPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha};
 
     for (auto &[sUnusedKey, oRow] : oHud.mRows)
     {
         // The value and name share a short horizontal slide. Only the name
         // remains on release, and it fades faster than the title.
-        const float fRowAlpha = oRow.fProgress * clamp((oRow.fProgress - .30f) / .60f, 0.f, 1.f);
+        const float fRowAlpha = fPanelOpacity * oRow.fProgress * clamp((oRow.fProgress - .30f) / .60f, 0.f, 1.f);
         const float fUnit = fHudScale;
         const float fSlide = (bAlign ? 10.f : -10.f) * (1.f - oRow.fProgress) * fUnit;
         const float fLeft = bAlign ? rcPanel.Right() - oRow.fWidth : rcPanel.fX;
@@ -347,21 +348,9 @@ void CMenu::DrawHotkeys(float fHudScale)
 
         auto fnChip = [&](SBox rcBounds, float fWeight)
         {
-            if (rcBounds.fWidth <= 0 || rcBounds.fHeight <= 0)
-                return;
+            const float fRadius = std::min(fRounding, 8.f) * 1.25f * fUnit;
 
-            const float fRadius = std::min(fRounding, 10.f) * fUnit;
-            const float fShade = .9f * fPanelOpacity * fRowAlpha * fWeight;
-            const float fBlur = fShade * (clrBackground >> 24) / 255.f * fAlpha;
-
-            oBackdrop.Blur(
-                oItems.Pos(rcBounds.fX, rcBounds.fY),
-                oItems.Pos(rcBounds.Right(), rcBounds.Bottom()),
-                fRadius * fScale,
-                fBlur,
-                4.5f * fUnit * fScale,
-                true);
-            oItems.Fill(rcBounds, CColor::Alpha(clrBackground, .28f * fShade), fRadius);
+            oPainter.Chip(rcBounds, fRadius, clrBackground, fRowAlpha * fWeight);
         };
 
         if (oRow.bPresent && fValueAlpha > 0)

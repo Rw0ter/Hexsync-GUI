@@ -1177,8 +1177,7 @@ void CItems::DrawHints()
         SBox rcArea = HintBounds(rcTarget, fWidth, fHeight, bCompact && !oHost.vPopups.empty() ? 2.f : bViewRow ? 20.f : 19.f);
 
         (bCompact ? oHost.rcGuideRegion : oHost.rcHintRegion) = rcArea;
-        Shadow(rcArea, 12);
-        Panel(rcArea, 12, CColor::Themed(CColor::Rgb(0x15151d, 250), CColor::Rgb(0xf0f0f3, 250)));
+        Window(rcArea, EWindow::Tooltip);
         Text(rcArea.fX + fPadding, rcArea.fY + 24, sTitle, CTheme::clrWhite, 22, 0, oHost.pBold, fWidth - 2 * fPadding);
 
         const auto vTextOrigin = Pos(rcArea.fX + fPadding, rcArea.fY + (bMeasuredPanel ? 35.f : 40.f));
@@ -1233,8 +1232,7 @@ void CItems::DrawHints()
         auto rcArea = HintBounds(rcTarget, fWidth, 46, bVisibility ? 10.f : 19.f);
 
         oHost.rcHintRegion = rcArea;
-        Shadow(rcArea, 12);
-        Panel(rcArea, 12, CColor::Themed(CColor::Rgb(0x15151d, 250), CColor::Rgb(0xf0f0f3, 250)));
+        Window(rcArea, EWindow::Tooltip);
 
         float fSize = fFontSize * clamp((fWidth - 22) / std::max(1.f, fTextWidth), .85f, 1.f);
 

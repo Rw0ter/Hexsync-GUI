@@ -56,20 +56,6 @@ SBox CMenu::HudPosition(const string &sId, SBox rcBounds)
     return rcBounds;
 }
 
-void CMenu::HudPanel(SBox rcBounds, float fRadius, Color clrBackground, float fOpacity)
-{
-    fOpacity = clamp(fOpacity, 0.f, 1.f);
-
-    const float fCoverage = fOpacity * (clrBackground >> 24) / 255.f;
-
-    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha}.Panel(
-        rcBounds,
-        fRadius,
-        CColor::Alpha(clrBackground, .78f * fOpacity),
-        CColor::Alpha(CColor::Rgb(0, 178), fCoverage),
-        fCoverage);
-}
-
 void CMenu::HudTitle(SBox rcBox, EHudHeading eHeading, float fUnit, Color clrMarker, float fRadius, Color clrTint, float fOpacity)
 {
     if (fOpacity <= 0 || fAlpha <= 0)
@@ -79,7 +65,7 @@ void CMenu::HudTitle(SBox rcBox, EHudHeading eHeading, float fUnit, Color clrMar
     const bool bEye = eHeading == EHudHeading::Spectators, bMirror = eHeading == EHudHeading::RightHotkeys;
     const auto oTitle = CHudTitle::Measure(fUnit, fRadius);
 
-    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha}.Glass(rcBox, oTitle.fRadius, clrTint, fUnit);
+    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha}.Title(rcBox, oTitle.fRadius, clrTint, fUnit);
 
     const float fCenterY = rcBox.fY + 16 * fUnit;
 
@@ -119,17 +105,8 @@ void CMenu::DrawHud()
         fHudScale = std::min(fHudScale, std::max(.75f, fFit));
     }
 
-    if (!bHidden && Effective(sWin + "Spectators", 1))
-    {
-        auto rcBox = HudPosition(
-            "spectators",
-            {vPopupLimit.x - 152 * fHudScale,
-                vPopupLimit.y * (700.f / 1440),
-                139 * fHudScale,
-                CHudTitle::Measure(fHudScale).fHeight});
-
-        HudTitle(rcBox, EHudHeading::Spectators, fHudScale, CTheme::clrAccent, 16, CHudTitle::Background());
-    }
+    if (Effective(sWin + "Spectators", 1))
+        DrawSpectators(fHudScale);
 
     const SBox rcWatermark = DrawWatermark(fHudScale);
 
