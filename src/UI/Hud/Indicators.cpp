@@ -71,68 +71,46 @@ struct CMenu::SIndicatorHud
 
     static void DamageSymbol(CItems &oItems, float fCenterX, float fCenterY, float fHudScale, Color clrInk)
     {
-        CHudSymbol::Outline(
-            oItems,
-            fCenterX - .2f * fHudScale,
-            fCenterY + .05f * fHudScale,
-            clrInk,
-            13,
-            13,
-            [](float fU, float fY)
-            {
-                const float fX = fabsf(fU), fAbsY = fabsf(fY);
-                const float fRing = fabsf(hypotf(fX, fY) - 11.14f) - 1.3f;
-                const float fTick = hypotf(std::min(fX, fAbsY), std::max(0.f, 9.f - std::max(fX, fAbsY))) - 1.19f;
-                const float fRim = std::max(fX, fAbsY) < 11 ? std::min(fRing, fTick) : fRing;
-                const float fCrown = fY < -1.6f ? CHudSymbol::Rounded(fX - 5.68f, -fY - 6.44f, 4.83f)
-                                                : CHudSymbol::Rounded(fX - 5.68f, fY - 5.63f, 2.64f);
-                const float fEye = CHudSymbol::Rounded(fabsf(fX - 2.83f) - 1.98f, fabsf(fY - .79f) - 2.02f, 1.72f);
-                const float fNose = CHudSymbol::Rounded(fX - .95f + (3.3f - fY) * .28f, fabsf(fY - 3.3f) - 1.86f, .46f);
-                const float fJaw = CHudSymbol::Rounded(fX - 2.96f, fabsf(fY - 5.37f) - 1.08f, .63f);
-                const float fTeeth = CHudSymbol::Rounded(fabsf(fX - 2.15f) - .71f, fabsf(fY - 6.92f) - 1, .45f);
+        const auto fnDamageDistance = [](float fU, float fY)
+        {
+            const float fX = fabsf(fU), fAbsY = fabsf(fY);
+            const float fRing = fabsf(hypotf(fX, fY) - 11.14f) - 1.3f;
+            const float fTick = hypotf(std::min(fX, fAbsY), std::max(0.f, 9.f - std::max(fX, fAbsY))) - 1.19f;
+            const float fRim = std::max(fX, fAbsY) < 11 ? std::min(fRing, fTick) : fRing;
+            const float fCrown = fY < -1.6f ? CHudSymbol::Rounded(fX - 5.68f, -fY - 6.44f, 4.83f)
+                                            : CHudSymbol::Rounded(fX - 5.68f, fY - 5.63f, 2.64f);
+            const float fEye = CHudSymbol::Rounded(fabsf(fX - 2.83f) - 1.98f, fabsf(fY - .79f) - 2.02f, 1.72f);
+            const float fNose = CHudSymbol::Rounded(fX - .95f + (3.3f - fY) * .28f, fabsf(fY - 3.3f) - 1.86f, .46f);
+            const float fJaw = CHudSymbol::Rounded(fX - 2.96f, fabsf(fY - 5.37f) - 1.08f, .63f);
+            const float fTeeth = CHudSymbol::Rounded(fabsf(fX - 2.15f) - .71f, fabsf(fY - 6.92f) - 1, .45f);
 
-                return std::min(fRim, std::max(std::min({fCrown, fJaw, fTeeth}), -std::min(fEye, fNose)));
-            },
-            fHudScale);
+            return std::min(fRim, std::max(std::min({fCrown, fJaw, fTeeth}), -std::min(fEye, fNose)));
+        };
+
+        CHudSymbol::Outline(oItems, fCenterX - .2f * fHudScale, fCenterY + .05f * fHudScale, clrInk, 13, 13, fnDamageDistance, fHudScale);
     }
 
     // Compact two-letter badge. The M has straight stems and the D has an
     // elliptical bowl. Keep the apertures open over a translucent plate.
     static void DamageLabel(CItems &oItems, float fCenterX, float fCenterY, float fHudScale, Color clrInk)
     {
-        CHudSymbol::Outline(
-            oItems,
-            fCenterX,
-            fCenterY,
-            clrInk,
-            22,
-            10,
-            [](float fX, float fY)
-            {
-                const float fU = fabsf(fX + 9.93f);
-                const float fStem = CHudSymbol::Rounded(fabsf(fU - 9.2f) - 1.78f, fabsf(fY) - 9.42f, .75f);
-                const float fDiagonal = 6.72f - (fY + 9.42f) * .36f;
-                const float fVee = CHudSymbol::Rounded((fabsf(fU - fDiagonal) - 1.74f) * .94f, fabsf(fY) - 9.42f, .55f);
-                const float fBowl = hypotf(std::max(0.f, fX - 12.68f) / 8.39f, fY / 9.43f) - 1;
-                const float fHole = hypotf(std::max(0.f, fX - 11.64f) / 5.51f, (fY + .09f) / 6.48f) - 1;
-                const float fLetter = std::max(std::max(9.43f * fBowl, 5.29f - fX), -std::max(6.48f * fHole, 9.02f - fX));
+        const auto fnDamageLabelDistance = [](float fX, float fY)
+        {
+            const float fU = fabsf(fX + 9.93f);
+            const float fStem = CHudSymbol::Rounded(fabsf(fU - 9.2f) - 1.78f, fabsf(fY) - 9.42f, .75f);
+            const float fDiagonal = 6.72f - (fY + 9.42f) * .36f;
+            const float fVee = CHudSymbol::Rounded((fabsf(fU - fDiagonal) - 1.74f) * .94f, fabsf(fY) - 9.42f, .55f);
+            const float fBowl = hypotf(std::max(0.f, fX - 12.68f) / 8.39f, fY / 9.43f) - 1;
+            const float fHole = hypotf(std::max(0.f, fX - 11.64f) / 5.51f, (fY + .09f) / 6.48f) - 1;
+            const float fLetter = std::max(std::max(9.43f * fBowl, 5.29f - fX), -std::max(6.48f * fHole, 9.02f - fX));
 
-                return std::min({fStem, fVee, fLetter});
-            },
-            fHudScale);
+            return std::min({fStem, fVee, fLetter});
+        };
+
+        CHudSymbol::Outline(oItems, fCenterX, fCenterY, clrInk, 22, 10, fnDamageLabelDistance, fHudScale);
     }
 
-    static void Symbol(
-        CItems &oItems,
-        ImDrawList *pDraw,
-        ImFont *pIcons,
-        int iIndex,
-        float fX,
-        float fY,
-        float fHudScale,
-        float fScale,
-        Color clrInk,
-        float fAlpha)
+    static void Symbol(CItems &oItems, ImDrawList *pDraw, ImFont *pIcons, int iIndex, float fX, float fY, float fHudScale, float fScale, Color clrInk, float fAlpha)
     {
         auto vCenter = oItems.Pos(fX, fY);
         const float fSize = 23 * fHudScale * fScale;
@@ -270,10 +248,7 @@ void CMenu::DrawIndicators(float fHudScale)
     if (Effective("$Windows Scale", 2) == 2)
         fHudScale = 1.f / fScale;
 
-    const float fSpacing = std::min(
-        {fHudScale * SIndicatorHud::ClientScale(ImGui::GetIO().DisplaySize),
-            vPopupLimit.y / (fHeight + 8),
-            vPopupLimit.x / (oLayout.fWidth + oLayout.fLeft + 84)});
+    const float fSpacing = std::min({fHudScale * SIndicatorHud::ClientScale(ImGui::GetIO().DisplaySize), vPopupLimit.y / (fHeight + 8), vPopupLimit.x / (oLayout.fWidth + oLayout.fLeft + 84)});
 
     const float fViewportHeight = vPopupLimit.y / fSpacing;
     const bool bResized = oHud.fViewportHeight != fViewportHeight;
@@ -315,8 +290,7 @@ void CMenu::DrawIndicators(float fHudScale)
         const float fLocal = 1.25f * fUnit;
         const SBox rcPill{rcBox.fX + fUnit, rcBox.fY, rcBox.fWidth, rcBox.fHeight};
 
-        CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha * fCurrentAlpha}
-            .Row(rcPill, 16 * fLocal, fLocal, fBackground, arrColors[arrTones[iIndex]], fLine);
+        CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha * fCurrentAlpha} .Row(rcPill, 16 * fLocal, fLocal, fBackground, arrColors[arrTones[iIndex]], fLine);
 
         const auto vCurrentOrigin = oItems.Pos(rcBox.fX, fCenterY);
         const float fContentScale = fUnit / fHudScale;
@@ -330,18 +304,8 @@ void CMenu::DrawIndicators(float fHudScale)
             // font-backed entries need the fixed Windows tier below.
             if (iIndex == Damage)
             {
-                SIndicatorHud::DamageSymbol(
-                    oItems,
-                    rcBox.fX + (oLayout.fSymbolX + fOffset) * fUnit,
-                    fCenterY + fOffset * fUnit,
-                    fUnit,
-                    clrInk);
-                SIndicatorHud::DamageLabel(
-                    oItems,
-                    rcBox.fX + (oLayout.fLabelX + fOffset) * fUnit,
-                    fCenterY + fOffset * fUnit,
-                    fUnit,
-                    clrInk);
+                SIndicatorHud::DamageSymbol(oItems, rcBox.fX + (oLayout.fSymbolX + fOffset) * fUnit, fCenterY + fOffset * fUnit, fUnit, clrInk);
+                SIndicatorHud::DamageLabel(oItems, rcBox.fX + (oLayout.fLabelX + fOffset) * fUnit, fCenterY + fOffset * fUnit, fUnit, clrInk);
             }
 
             const int iFirst = pDraw->VtxBuffer.Size;
@@ -349,29 +313,12 @@ void CMenu::DrawIndicators(float fHudScale)
 
             if (iIndex != Damage)
             {
-                SIndicatorHud::Symbol(
-                    oItems,
-                    pDraw,
-                    pIcons,
-                    iIndex,
-                    fCurrentX + oLayout.fSymbolX * fHudScale,
-                    fCurrentY,
-                    fHudScale,
-                    fScale,
-                    clrInk,
-                    fAlpha);
+                SIndicatorHud::Symbol(oItems, pDraw, pIcons, iIndex, fCurrentX + oLayout.fSymbolX * fHudScale, fCurrentY, fHudScale, fScale, clrInk, fAlpha);
 
                 const int iLabel = pDraw->VtxBuffer.Size;
                 const float fCenter = oItems.Pos(fCurrentX + oLayout.fLabelX * fHudScale, fCurrentY).x;
 
-                oItems.Literal(
-                    fCurrentX + oLayout.fLabelX * fHudScale,
-                    fCurrentY - 2 * fHudScale,
-                    arrEntries[iIndex].pszLabel,
-                    clrInk,
-                    oLayout.fFont * fHudScale,
-                    .5f,
-                    pBold);
+                oItems.Literal(fCurrentX + oLayout.fLabelX * fHudScale, fCurrentY - 2 * fHudScale, arrEntries[iIndex].pszLabel, clrInk, oLayout.fFont * fHudScale, .5f, pBold);
 
                 for (int iColumn = iLabel; iColumn < pDraw->VtxBuffer.Size; ++iColumn)
                 {
@@ -388,14 +335,7 @@ void CMenu::DrawIndicators(float fHudScale)
                 if (fExtra < fNumberWidth)
                     optValueClip.emplace(oItems, rcBox);
 
-                oItems.Literal(
-                    fCurrentX + (oLayout.fWidth - 8) * fHudScale,
-                    fCurrentY - fHudScale,
-                    oRow.sValue,
-                    CColor::Alpha(clrInk, fExtra / fNumberWidth),
-                    oLayout.fValueFont * fHudScale,
-                    0,
-                    pBold);
+                oItems.Literal(fCurrentX + (oLayout.fWidth - 8) * fHudScale, fCurrentY - fHudScale, oRow.sValue, CColor::Alpha(clrInk, fExtra / fNumberWidth), oLayout.fValueFont * fHudScale, 0, pBold);
             }
 
             for (int iColumn = iFirst; fContentScale != 1 && iColumn < pDraw->VtxBuffer.Size; ++iColumn)

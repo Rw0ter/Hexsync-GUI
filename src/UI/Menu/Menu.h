@@ -355,8 +355,7 @@ class CMenu
         Spectators
     };
 
-    void HudTitle(
-        SBox rcBox, EHudHeading eHeading, float fUnit, Color clrMarker, float fRadius, Color clrTint, float fOpacity = 1.f);
+    void HudTitle(SBox rcBox, EHudHeading eHeading, float fUnit, Color clrMarker, float fRadius, Color clrTint, float fOpacity = 1.f);
 
     string Prefix();
     void BindEditor(SSetting oField, string sKey);

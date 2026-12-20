@@ -105,8 +105,7 @@ ID3D11ShaderResourceView *CGraphics::TextureFor(const string &sKey)
     auto pSource = pScaler ? static_cast<IWICBitmapSource *>(pScaler.Get()) : pBitmapFrame.Get();
     const auto oFormat = GUID_WICPixelFormat32bppRGBA;
 
-    CRenderSupport::Check(
-        pConverter->Initialize(pSource, oFormat, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom));
+    CRenderSupport::Check(pConverter->Initialize(pSource, oFormat, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom));
 
     D3D11_TEXTURE2D_DESC oTextureDesc{};
 
@@ -114,8 +113,7 @@ ID3D11ShaderResourceView *CGraphics::TextureFor(const string &sKey)
 
     vector<unsigned> vPixels(oTextureDesc.Width * oTextureDesc.Height);
 
-    CRenderSupport::Check(
-        pConverter->CopyPixels(nullptr, oTextureDesc.Width * 4, (UINT)vPixels.size() * 4, (BYTE *)vPixels.data()));
+    CRenderSupport::Check(pConverter->CopyPixels(nullptr, oTextureDesc.Width * 4, (UINT)vPixels.size() * 4, (BYTE *)vPixels.data()));
 
     if (nHeightSeparator != string::npos)
         for (auto &uPixel : vPixels)

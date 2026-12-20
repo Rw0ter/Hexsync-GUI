@@ -46,12 +46,13 @@ bool CPreviewSession::Frame(float fDpi, bool bFocused)
 
     bool bRendered = false;
 
-    const COnExit oCancelFrame(
-        [&]
-        {
-            if (!bRendered)
-                ImGui::EndFrame();
-        });
+    const auto fnCancelFrame = [&]
+    {
+        if (!bRendered)
+            ImGui::EndFrame();
+    };
+
+    const COnExit oCancelFrame(fnCancelFrame);
 
     const float fScale = std::min({oMenu.Scale(fDpi), vDisplaySize.x / 1310, vDisplaySize.y / 862});
 
@@ -85,19 +86,21 @@ bool CPreviewSession::Close() noexcept
 
         // Independent guards preserve an exception from Frame and still try
         // the final flush when an editor cannot complete.
-        const COnExit oFlush(
-            [&]
-            {
-                pConfig->Flush();
-                bSaved = bEditsFinished && !pConfig->bFailed && !pConfig->ReadOnly();
-            });
+        const auto fnFlush = [&]
+        {
+            pConfig->Flush();
+            bSaved = bEditsFinished && !pConfig->bFailed && !pConfig->ReadOnly();
+        };
 
-        const COnExit oFinishEdits(
-            [&]
-            {
-                oMenu.ExitPreview();
-                bEditsFinished = true;
-            });
+        const COnExit oFlush(fnFlush);
+
+        const auto fnFinishEdits = [&]
+        {
+            oMenu.ExitPreview();
+            bEditsFinished = true;
+        };
+
+        const COnExit oFinishEdits(fnFinishEdits);
     }
 
     return bSaved;

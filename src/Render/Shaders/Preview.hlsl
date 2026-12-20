@@ -64,10 +64,7 @@ float3 lightSpace(float3 vPosition)
     float3 vUp = cross(vLightDirection, vRight);
     float fScale = shape.z == 5 ? .86 : 1.76;
 
-    return float3(
-        dot(vPosition, vRight) * fScale,
-        dot(vPosition, vUp) * fScale,
-        .5 - dot(vPosition, vLightDirection) * (shape.z == 5 ? .38 : .80));
+    return float3(dot(vPosition, vRight) * fScale, dot(vPosition, vUp) * fScale, .5 - dot(vPosition, vLightDirection) * (shape.z == 5 ? .38 : .80));
 }
 
 float visibility(float3 vPosition, float3 vNormal)
@@ -101,10 +98,7 @@ float visibility(float3 vPosition, float3 vNormal)
         {
             float2 vOffset = float2(iX, iY) * fTexelStep;
 
-            fVisibleSamples += castMap.SampleCmpLevelZero(
-                compareDepth,
-                vShadowUv + vOffset,
-                vLightPosition.z + dot(vDepthGradient, vOffset) - fDepthBias);
+            fVisibleSamples += castMap.SampleCmpLevelZero(compareDepth, vShadowUv + vOffset, vLightPosition.z + dot(vDepthGradient, vOffset) - fDepthBias);
         }
     }
 
@@ -148,18 +142,10 @@ float3 rotate3(float3 vPosition)
     float3 vYawPosition =
         float3(vPosition.x * turn.x + vPosition.z * turn.y, vPosition.y, vPosition.z * turn.x - vPosition.x * turn.y);
 
-    return float3(
-        vYawPosition.x,
-        vYawPosition.y * turn.z - vYawPosition.z * turn.w,
-        vYawPosition.z * turn.z + vYawPosition.y * turn.w);
+    return float3(vYawPosition.x, vYawPosition.y * turn.z - vYawPosition.z * turn.w, vYawPosition.z * turn.z + vYawPosition.y * turn.w);
 }
 
-Varying VS(
-    float3 vPosition : POSITION,
-    float3 vNormal : NORMAL,
-    float2 vUv : TEXCOORD0,
-    uint4 vJointIndices : BLENDINDICES,
-    float4 vWeights : BLENDWEIGHT)
+Varying VS(float3 vPosition : POSITION, float3 vNormal : NORMAL, float2 vUv : TEXCOORD0, uint4 vJointIndices : BLENDINDICES, float4 vWeights : BLENDWEIGHT)
 {
     Varying oVertex;
     float2 vRestPosition = vPosition.xy;
@@ -217,10 +203,7 @@ float noise(float2 vPosition)
 
     vBlend = vBlend * vBlend * (3 - 2 * vBlend);
 
-    return lerp(
-        lerp(hash(vCell), hash(vCell + float2(1, 0)), vBlend.x),
-        lerp(hash(vCell + float2(0, 1)), hash(vCell + 1), vBlend.x),
-        vBlend.y);
+    return lerp(lerp(hash(vCell), hash(vCell + float2(1, 0)), vBlend.x), lerp(hash(vCell + float2(0, 1)), hash(vCell + 1), vBlend.x), vBlend.y);
 }
 
 float3 surfaceNormal(Varying oInput, float2 vPatternUv, float fPatternWeight, float2 vSlopes)
@@ -452,10 +435,7 @@ float3 wearable(float2 vUv, inout float fOcclusion, out float fRoughness, out fl
         int4 vDyeOrder = clamp(int4(weave[12]) - 1, 0, 7);
         float3 vPaintColor = lerp(linearRGB(weave[vDyeOrder.x].rgb), linearRGB(weave[vDyeOrder.y].rgb), vPatternSample.r);
 
-        vPaintColor = lerp(
-            lerp(vPaintColor, linearRGB(weave[vDyeOrder.z].rgb), vPatternSample.g),
-            linearRGB(weave[vDyeOrder.w].rgb),
-            vPatternSample.b);
+        vPaintColor = lerp(lerp(vPaintColor, linearRGB(weave[vDyeOrder.z].rgb), vPatternSample.g), linearRGB(weave[vDyeOrder.w].rgb), vPatternSample.b);
         vDyedColor = lerp(linearRGB(vDye.rgb), weave[13].w == 2 ? linearRGB(vPatternSample.rgb) : vPaintColor, fBlend);
 
         float fPurity = max(vDyedColor.r, max(vDyedColor.g, vDyedColor.b)) - min(vDyedColor.r, min(vDyedColor.g, vDyedColor.b));
@@ -870,10 +850,7 @@ float4 PS(Varying oInput) : SV_Target
 
         if (region.x == 1)
         {
-            float3 vSkinLight = lerp(
-                vFabricLight,
-                float3(1.12, .91, .82) * (.19 + (fIncidence * 1.42 + fBroadLight * .53) * (.11 + .89 * fVisibility)),
-                vScattering.g);
+            float3 vSkinLight = lerp(vFabricLight, float3(1.12, .91, .82) * (.19 + (fIncidence * 1.42 + fBroadLight * .53) * (.11 + .89 * fVisibility)), vScattering.g);
 
             vDetailLight = vAlbedo * vSkinLight * fOcclusionFactor * lerp(1.0, .88, vScattering.r);
             vGlints += fVisibility * (vSheen * (.55 + vScattering.g * 1.3) + .016 * fIncidence * vScattering.r);

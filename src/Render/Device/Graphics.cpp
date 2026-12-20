@@ -115,12 +115,14 @@ void CGraphics::Resize(int iClientWidth, int iClientHeight)
 void CGraphics::Draw(ImDrawData *pData)
 {
     if (mTextures.size() > 110)
-        std::erase_if(
-            mTextures,
-            [](auto &oEntry)
-            {
-                return oEntry.second.iFrame + 3 < ImGui::GetFrameCount();
-            });
+    {
+        const auto fnExpired = [](auto &oEntry)
+        {
+            return oEntry.second.iFrame + 3 < ImGui::GetFrameCount();
+        };
+
+        std::erase_if(mTextures, fnExpired);
+    }
 
     float arrClearColor[4]{};
 

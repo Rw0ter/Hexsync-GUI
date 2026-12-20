@@ -1,6 +1,6 @@
 BasedOnStyle: Microsoft
 IndentWidth: 4
-ColumnLimit: 132
+ColumnLimit: 0
 SortIncludes: Never
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortFunctionsOnASingleLine: None
@@ -11,15 +11,15 @@ AllowShortCaseLabelsOnASingleLine: false
 BreakBeforeBraces: Allman
 SeparateDefinitionBlocks: Always
 FixNamespaceComments: false
-BinPackArguments: false
-BinPackParameters: false
+BinPackArguments: true
+BinPackParameters: BinPack
 KeepEmptyLines:
   AtStartOfBlock: false
   AtStartOfFile: false
   AtEndOfFile: false
 AlignAfterOpenBracket: false
 BreakAfterOpenBracketBracedList: true
-BreakAfterOpenBracketFunction: true
+BreakAfterOpenBracketFunction: false
 BreakBeforeCloseBracketBracedList: true
 AllowAllArgumentsOnNextLine: false
 BreakStringLiterals: false

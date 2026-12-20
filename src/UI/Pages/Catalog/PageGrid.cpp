@@ -3,10 +3,7 @@
 
 string CMenu::Prefix()
 {
-    return CPageCatalog::Mark()->Prefix(
-        iPage,
-        iPage <= Legit ? string_view(pConfig->EditText("weapon", "Global")) : string_view{},
-        iPage == Players ? pConfig->oUi.EditNumber("side") : 0);
+    return CPageCatalog::Mark()->Prefix(iPage, iPage <= Legit ? string_view(pConfig->EditText("weapon", "Global")) : string_view{}, iPage == Players ? pConfig->oUi.EditNumber("side") : 0);
 }
 
 void CMenu::PageGrid()

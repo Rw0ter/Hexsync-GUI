@@ -78,14 +78,7 @@ void CMenu::WorldView()
         auto vTopLeft = pItems->Pos(rcPanorama.fX, rcPanorama.fY);
         auto vBottomRight = pItems->Pos(rcPanorama.Right(), rcPanorama.Bottom());
 
-        pDraw->AddImageRounded(
-            hImage,
-            vTopLeft,
-            vBottomRight,
-            {0, .32f},
-            {1, .58f},
-            CColor::Alpha(clrTint, fOpacity * fAlpha),
-            15 * fScale);
+        pDraw->AddImageRounded(hImage, vTopLeft, vBottomRight, {0, .32f}, {1, .58f}, CColor::Alpha(clrTint, fOpacity * fAlpha), 15 * fScale);
 
         for (int iVertex = iFirstVertex; iVertex < pDraw->VtxBuffer.Size; ++iVertex)
         {

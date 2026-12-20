@@ -83,22 +83,17 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
     const float fInset = bDetail ? (rcArea.fWidth - 321.f) * .5f : 8.f;
 
     const SBox rcStrip = bWide ? rcArea
-                               : SBox{
-                                     rcArea.fX + fInset,
-                                     rcArea.fY,
-                                     rcArea.fWidth - 2 * fInset,
-                                     bBinding ? rcArea.fHeight : std::min(rcArea.fHeight, 39.5f)
-                                 };
+                               : SBox{rcArea.fX + fInset, rcArea.fY, rcArea.fWidth - 2 * fInset, bBinding ? rcArea.fHeight : std::min(rcArea.fHeight, 39.5f)};
 
     if (bCompact || oSetting.eType == Arrow)
     {
-        bool bExpanded = std::ranges::any_of(
-            oHost.vPopups,
-            [&](const SPopup &oPopup)
-            {
-                return oPopup.sKey == oSetting.sKey &&
-                       (oPopup.eType == List || (oSetting.eType == Arrow && oPopup.eType == Options));
-            });
+        const auto fnIsExpanded = [&](const SPopup &oPopup)
+        {
+            return oPopup.sKey == oSetting.sKey &&
+                   (oPopup.eType == List || (oSetting.eType == Arrow && oPopup.eType == Options));
+        };
+
+        bool bExpanded = std::ranges::any_of(oHost.vPopups, fnIsExpanded);
 
         const bool bStripHovered = bCompact ? Hover(rcStrip) : bHovered;
 
@@ -186,19 +181,9 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
         {
             const CScopedValue oFlags(oHost.pDraw->Flags, oHost.pDraw->Flags | (bDetail ? ImDrawListFlags_TextNoPixelSnap : 0));
 
-            Icon(
-                rcArea.fX + (bFixedIndent ? 30.f
-                                : bDetail ? 29.5f
-                                          : 29.f),
-                bDetail ? fnCompactBaseline() - .75f : fCenterY,
-                0xf00c,
-                CColor::Alpha(CTheme::clrInk, fCheckProgress),
-                14);
+            Icon(rcArea.fX + (bFixedIndent ? 30.f : bDetail ? 29.5f : 29.f), bDetail ? fnCompactBaseline() - .75f : fCenterY, 0xf00c, CColor::Alpha(CTheme::clrInk, fCheckProgress), 14);
         }
-        fnDetailLabel(
-            rcArea.fX + 23 + 28 * (bFixedIndent ? 1.f : fCheckProgress),
-            CColor::Mix(CMenuStyle::ItemText(), CTheme::clrWhite, fRowLit),
-            SControlText::fLabel);
+        fnDetailLabel(rcArea.fX + 23 + 28 * (bFixedIndent ? 1.f : fCheckProgress), CColor::Mix(CMenuStyle::ItemText(), CTheme::clrWhite, fRowLit), SControlText::fLabel);
         oHost.RightClick(rcStrip, oSetting);
 
         if (Click(rcStrip))
@@ -213,22 +198,9 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
     if (oSetting.iIcon)
     {
         if (bBinding)
-            Icon(
-                fLeft + (oSetting.iIcon == 0xf0c1 ? 10.5f : 10.f),
-                fCenterY + (oSetting.iIcon == 0xf0c1 ? .5f : -.5f),
-                oSetting.iIcon,
-                oSetting.eType == Switch && Value(oSetting) ? clrBindingOn
-                                                            : CColor::Mix(clrBindingInk, clrBindingBright, fBindingHover),
-                oSetting.iIcon == 0xf0c1 ? 17.f : 16.5f);
+            Icon(fLeft + (oSetting.iIcon == 0xf0c1 ? 10.5f : 10.f), fCenterY + (oSetting.iIcon == 0xf0c1 ? .5f : -.5f), oSetting.iIcon, oSetting.eType == Switch && Value(oSetting) ? clrBindingOn : CColor::Mix(clrBindingInk, clrBindingBright, fBindingHover), oSetting.iIcon == 0xf0c1 ? 17.f : 16.5f);
         else
-            DrawSettingIcon(
-                oHost.pDraw,
-                oSetting,
-                fLeft,
-                fCenterY,
-                oHost.fScale,
-                oHost.fAlpha,
-                bIconRow ? clrWindowText : CTheme::clrInk);
+            DrawSettingIcon(oHost.pDraw, oSetting, fLeft, fCenterY, oHost.fScale, oHost.fAlpha, bIconRow ? clrWindowText : CTheme::clrInk);
 
         constexpr string_view sWindows = "3//MISCELLANEOUS/Windows/";
         const bool bRootWindow = oSetting.sKey.starts_with(sWindows) && oSetting.sKey.find('/', sWindows.size()) == string::npos;
@@ -249,15 +221,7 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
     else if (oSetting.eType == Arrow)
     {
         fCursorX -= 20;
-        Icon(
-            fCursorX + (bCompact ? 14.f : 14.33f),
-            fCenterY + (bCompact ? 0.f : .245f),
-            0xf054,
-            CColor::Mix(
-                bCompact ? CTheme::clrInk : CColor::Mix(CTheme::clrInk, CTheme::clrWhite, .68f),
-                CTheme::clrWhite,
-                fRowHover),
-            bCompact ? 14.f : 14.65f);
+        Icon(fCursorX + (bCompact ? 14.f : 14.33f), fCenterY + (bCompact ? 0.f : .245f), 0xf054, CColor::Mix(bCompact ? CTheme::clrInk : CColor::Mix(CTheme::clrInk, CTheme::clrWhite, .68f), CTheme::clrWhite, fRowHover), bCompact ? 14.f : 14.65f);
     }
     else if (oSetting.eType == Swatch)
     {
@@ -266,25 +230,7 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
     }
     else if (bCompact && !oSetting.sKey.starts_with("$") && (oSetting.eType == Single || oSetting.eType == Multi))
     {
-        const bool bWatermarkItems = oSetting.sKey.ends_with("/Watermark/Items");
-        auto sSelection = Display(oSetting, Value(oSetting));
-
-        if (!bWatermarkItems && Value(oSetting) && oSetting.eType == Multi && !oHost.Effective("$Language") &&
-            ((bBinding && sSelection.contains(", ")) || oSetting.sLabel == "Retreat Mode" || oSetting.sLabel == "Expected Damage" ||
-                (oSetting.sKey == "3//HUD/Scope Overlay/Selection" && sSelection.contains(", ")) ||
-                ((oSetting.sLabel == "Disable Overhead" || oSetting.sLabel == "Shimmer") && sSelection.contains(", "))))
-        {
-            sSelection.clear();
-
-            for (int iIndex = 0; iIndex < (int)oSetting.vChoices.size(); ++iIndex)
-                if ((Value(oSetting) & (1 << iIndex)) && !oSetting.vChoices[iIndex].empty())
-                {
-                    if (!sSelection.empty())
-                        sSelection += ", ";
-
-                    sSelection += oSetting.vChoices[iIndex].front();
-                }
-        }
+        const auto sSelection = Display(oSetting, Value(oSetting), bBinding ? EValueView::Binding : EValueView::Compact);
 
         // Allow a long selection to take space from the label. The two text
         // regions scroll separately and never draw over the chevron.
@@ -319,16 +265,7 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
         {
             const CScopedValue oFlags(oHost.pDraw->Flags, oHost.pDraw->Flags | (bAligned ? ImDrawListFlags_TextNoPixelSnap : 0));
 
-            ChoicePreview(
-                rcPreview,
-                oSetting.sKey,
-                sSelection,
-                bBinding    ? clrBindingInk
-                : bPurchase ? CTheme::clrMuted
-                            : clrInactive,
-                fTextSize,
-                Hover({fCursorX - fPreviewWidth, fCenterY - 18, fPreviewWidth, 36}),
-                bAligned ? 0.f : 1.f);
+            ChoicePreview(rcPreview, oSetting.sKey, sSelection, bBinding ? clrBindingInk : bPurchase ? CTheme::clrMuted : clrInactive, fTextSize, Hover({fCursorX - fPreviewWidth, fCenterY - 18, fPreviewWidth, 36}), bAligned ? 0.f : 1.f);
         }
         Icon(fCursorX - 6, fCenterY, 0xf054, bBinding ? CTheme::clrInk : clrInactive, 13);
         fCursorX -= fPreviewWidth;
@@ -395,10 +332,7 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
     if (oSetting.iColor && oSetting.eType != Swatch)
     {
         fCursorX -= 32;
-        SwatchAt(
-            {fCursorX, fCenterY - 10, 20, 20},
-            {oSetting.sKey + ".rgb", oSetting.sLabel, Swatch, (int)CColor::Rgb(oSetting.iColor)},
-            oSetting.sLabel == "Log Events");
+        SwatchAt({fCursorX, fCenterY - 10, 20, 20}, {oSetting.sKey + ".rgb", oSetting.sLabel, Swatch, (int)CColor::Rgb(oSetting.iColor)}, oSetting.sLabel == "Log Events");
     }
 
     if (oSetting.bMore)
@@ -407,12 +341,12 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
 
         SBox rcMore{fCursorX + (!bCompact && oSetting.eType == Switch ? 3.f : 1.f), fCenterY - 15, 30, 30};
 
-        bool bOpen = std::ranges::any_of(
-            oHost.vPopups,
-            [&](auto &oPopup)
-            {
-                return oPopup.eType == Options && oPopup.sKey == oSetting.sKey;
-            });
+        const auto fnIsOptionsOpen = [&](auto &oPopup)
+        {
+            return oPopup.eType == Options && oPopup.sKey == oSetting.sKey;
+        };
+
+        bool bOpen = std::ranges::any_of(oHost.vPopups, fnIsOptionsOpen);
 
         float fHover = Animate("more/" + oSetting.sKey, bOpen || Hover(rcMore) ? 1.f : 0.f, 24);
 
@@ -455,21 +389,10 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
                                   ? clrBindingOn
                                   : CColor::Mix(clrBindingInk, clrBindingBright, fBindingHover);
 
-        ChoicePreview(
-            {fLeft, rcArea.fY + .25f, std::max(1.f, fCursorX - fLeft - 12.5f), rcArea.fHeight},
-            "bind-label/" + oSetting.sKey,
-            oSetting.sLabel,
-            clrText,
-            22.1325f,
-            bHovered);
+        ChoicePreview({fLeft, rcArea.fY + .25f, std::max(1.f, fCursorX - fLeft - 12.5f), rcArea.fHeight}, "bind-label/" + oSetting.sKey, oSetting.sLabel, clrText, 22.1325f, bHovered);
     }
     else if (bFilter)
-        Marquee(
-            {fLeft, rcArea.fY, std::min(fLabelRoom, 145.f), rcArea.fHeight},
-            oSetting.sLabel,
-            clrForeground,
-            21.6f,
-            oHost.mMotion["marquee/" + oSetting.sKey]);
+        Marquee({fLeft, rcArea.fY, std::min(fLabelRoom, 145.f), rcArea.fHeight}, oSetting.sLabel, clrForeground, 21.6f, oHost.mMotion["marquee/" + oSetting.sKey]);
     else if (oSetting.sKey == "5//FEATURES/Automatic Grenade Release/Molotov Distance Threshold" ||
              ((oSetting.sKey.starts_with("map") || oSetting.sKey.starts_with("3//")) &&
                  Width(oSetting.sLabel, fBaseSize) > fLabelRoom))
@@ -495,36 +418,20 @@ void CItems::Row(SBox rcArea, SSetting oSetting, bool bCompact)
         {
             const CScopedValue oTextFlags(oHost.pDraw->Flags, oHost.pDraw->Flags | ImDrawListFlags_TextNoPixelSnap);
 
-            Marquee(
-                {fnCompactStart(fLeft), fnCompactBaseline() - rcArea.fHeight * .5f, fLabelRoom, rcArea.fHeight},
-                oSetting.sLabel,
-                clrForeground,
-                fBaseSize,
-                fTimer);
+            Marquee({fnCompactStart(fLeft), fnCompactBaseline() - rcArea.fHeight * .5f, fLabelRoom, rcArea.fHeight}, oSetting.sLabel, clrForeground, fBaseSize, fTimer);
         }
         else
             Marquee({fLeft, rcArea.fY, fLabelRoom, rcArea.fHeight}, oSetting.sLabel, clrForeground, fBaseSize, fTimer);
     }
     else if (Width(oSetting.sLabel, fBaseSize) > fLabelRoom)
-        ChoicePreview(
-            {fLeft, rcArea.fY, fLabelRoom, rcArea.fHeight},
-            "row-label/" + oSetting.sKey,
-            oSetting.sLabel,
-            clrForeground,
-            fBaseSize,
-            bHovered);
+        ChoicePreview({fLeft, rcArea.fY, fLabelRoom, rcArea.fHeight}, "row-label/" + oSetting.sKey, oSetting.sLabel, clrForeground, fBaseSize, bHovered);
     else if (bAligned)
         fnDetailLabel(fLeft, clrForeground, fFontSize, fLabelRoom);
     else
         Text(fLeft, fCenterY + (bCompact ? 0.f : .34f), oSetting.sLabel, clrForeground, fFontSize, 0, nullptr, fLabelRoom);
 
     if (oSetting.eType == Slider && !bCompact)
-        oHost.RightClick(
-            {rcArea.Right() - 17 - std::min(169.f, rcArea.fWidth * .454f),
-                fCenterY - 15,
-                std::min(169.f, rcArea.fWidth * .454f),
-                30},
-            oSetting);
+        oHost.RightClick({rcArea.Right() - 17 - std::min(169.f, rcArea.fWidth * .454f), fCenterY - 15, std::min(169.f, rcArea.fWidth * .454f), 30}, oSetting);
     else if (oSetting.eType != Arrow)
         oHost.RightClick(rcArea, oSetting);
 
@@ -567,20 +474,19 @@ float CItems::GroupBox(SBox rcFrame, const SGroup &oGroup, const string &sPrefix
 
     int iRow = 0;
 
-    CControls::Mark()->VisitGroup(
-        oGroup,
-        sPrefix.empty() ? oHost.Prefix() : sPrefix,
-        [&](SSetting oField)
-        {
-            const float fTop = rcFrame.fY + iRow * fPitch;
-            SBox rcRow{fColumnX, fTop, rcFrame.fWidth, SCardRows::fHeight};
+    const auto fnDrawField = [&](SSetting oField)
+    {
+        const float fTop = rcFrame.fY + iRow * fPitch;
+        SBox rcRow{fColumnX, fTop, rcFrame.fWidth, SCardRows::fHeight};
 
-            if (iRow)
-                Fill({rcFrame.fX + 8, fCaptionY + iRow * fPitch - .95f, rcFrame.fWidth - 16, 1.25f}, CMenuStyle::CardLine());
+        if (iRow)
+            Fill({rcFrame.fX + 8, fCaptionY + iRow * fPitch - .95f, rcFrame.fWidth - 16, 1.25f}, CMenuStyle::CardLine());
 
-            Row(rcRow, std::move(oField));
-            ++iRow;
-        });
+        Row(rcRow, std::move(oField));
+        ++iRow;
+    };
+
+    CControls::Mark()->VisitGroup(oGroup, sPrefix.empty() ? oHost.Prefix() : sPrefix, fnDrawField);
 
     return rcFrame.fHeight + 45.6f;
 }

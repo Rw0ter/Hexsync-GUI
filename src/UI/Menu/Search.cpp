@@ -58,12 +58,12 @@ class CSearchPath
 
     static string SectionTitle(string sText)
     {
-        if (std::ranges::any_of(
-                sText,
-                [](unsigned char chValue)
-                {
-                    return std::islower(chValue);
-                }))
+        const auto fnLowercase = [](unsigned char chValue)
+        {
+            return std::islower(chValue);
+        };
+
+        if (std::ranges::any_of(sText, fnLowercase))
             return sText;
 
         bool bFirst = true;
@@ -131,13 +131,13 @@ void CMenu::CollectResults()
     const auto vCatalog = CPageCatalog::Mark()->Entries(sWeapon, iMap);
 
     // Directly naming a submenu searches its branch before inventory or preview labels.
+    const auto fnIsBranch = [&](const auto &oEntry)
+    {
+        return oEntry.vPath.empty() && oEntry.oField.eType == Arrow && fnExact(oEntry.oField.sLabel);
+    };
+
     const bool bBranch =
-        !bPageOnly && std::ranges::any_of(
-                          vCatalog,
-                          [&](const auto &oEntry)
-                          {
-                              return oEntry.vPath.empty() && oEntry.oField.eType == Arrow && fnExact(oEntry.oField.sLabel);
-                          });
+        !bPageOnly && std::ranges::any_of(vCatalog, fnIsBranch);
 
     for (const auto &oCurrentEntry : vCatalog)
     {
@@ -165,30 +165,30 @@ void CMenu::CollectResults()
 
         vPath.push_back(oCurrentEntry.oField.sLabel);
 
-        if (!std::ranges::all_of(
-                vTokens,
-                [&](const string &sWord)
-                {
-                    return std::ranges::any_of(
-                        vPath,
-                        [&](const string &sName)
-                        {
-                            return CText::Matches(sName, sWord) || CText::Matches(CLanguage::Text(sName), sWord);
-                        });
-                }))
+        const auto fnMatchesWord = [&](const string &sWord)
+        {
+            const auto fnMatchesName = [&](const string &sName)
+            {
+                return CText::Matches(sName, sWord) || CText::Matches(CLanguage::Text(sName), sWord);
+            };
+
+            return std::ranges::any_of(vPath, fnMatchesName);
+        };
+
+        if (!std::ranges::all_of(vTokens, fnMatchesWord))
             continue;
 
-        auto itGroup = std::ranges::find_if(
-            vGroups,
-            [&](const SResultGroup &oGroup)
-            {
-                if (oGroup.ePage != oCurrentEntry.ePage || oGroup.sSection != oCurrentEntry.sGroup ||
-                    oGroup.vPath != oCurrentEntry.vPath)
-                    return false;
+        const auto fnSameGroup = [&](const SResultGroup &oGroup)
+        {
+            if (oGroup.ePage != oCurrentEntry.ePage || oGroup.sSection != oCurrentEntry.sGroup ||
+                oGroup.vPath != oCurrentEntry.vPath)
+                return false;
 
-                return oGroup.ePage != Players ||
-                       oGroup.vFields.front().sKey.starts_with("2/1/") == oCurrentEntry.oField.sKey.starts_with("2/1/");
-            });
+            return oGroup.ePage != Players ||
+                   oGroup.vFields.front().sKey.starts_with("2/1/") == oCurrentEntry.oField.sKey.starts_with("2/1/");
+        };
+
+        auto itGroup = std::ranges::find_if(vGroups, fnSameGroup);
 
         if (itGroup == vGroups.end())
         {
@@ -216,27 +216,25 @@ void CMenu::CollectResults()
         // Match the same selectable items as FinishOrder in the inventory grid.
         const bool bSkipDefault = CCatalog::Hands(iModel) && iModel != 85 && !vItems.empty();
 
-        if (bMatch || std::any_of(
-                          vItems.begin() + int(bSkipDefault),
-                          vItems.end(),
-                          [&](const auto &oItem)
-                          {
-                              return !(iModel == 86 && oItem.sKey.starts_with("patch_")) &&
-                                     (CText::Matches(oItem.sName, sCurrentFilter) || CText::Matches(oItem.sKey, sCurrentFilter));
-                          }))
+        const auto fnMatchesItem = [&](const auto &oItem)
+        {
+            return !(iModel == 86 && oItem.sKey.starts_with("patch_")) &&
+                   (CText::Matches(oItem.sName, sCurrentFilter) || CText::Matches(oItem.sKey, sCurrentFilter));
+        };
+
+        if (bMatch || std::any_of(vItems.begin() + int(bSkipDefault), vItems.end(), fnMatchesItem))
             oInventory.vFields.push_back({to_string(iCurrentSlot), sTitle, Arrow, int(bMatch)});
     }
 
     if (!oInventory.vFields.empty())
         vGroups.push_back(std::move(oInventory));
 
-    std::stable_sort(
-        vGroups.begin(),
-        vGroups.end(),
-        [](const SResultGroup &oLeft, const SResultGroup &oRight)
-        {
-            return oLeft.vPath.size() < oRight.vPath.size();
-        });
+    const auto fnShallower = [](const SResultGroup &oLeft, const SResultGroup &oRight)
+    {
+        return oLeft.vPath.size() < oRight.vPath.size();
+    };
+
+    std::stable_sort(vGroups.begin(), vGroups.end(), fnShallower);
 
     // A page-name match in the reference includes six groups, starting with its top-level panels.
     if (bPageOnly && vGroups.size() > 6)
@@ -312,13 +310,13 @@ void CMenu::LocateResult(const SResultGroup &oGroup)
             continue;
         }
 
-        auto itEntry = std::ranges::find_if(
-            vCatalog,
-            [&](const auto &oEntry)
-            {
-                return oGroup.ePage == oEntry.ePage && oGroup.sSection == oEntry.sGroup && oEntry.vPath == vPath &&
-                       sName == oEntry.oField.sLabel && sTarget.starts_with(oEntry.oField.sKey);
-            });
+        const auto fnMatchesEntry = [&](const auto &oEntry)
+        {
+            return oGroup.ePage == oEntry.ePage && oGroup.sSection == oEntry.sGroup && oEntry.vPath == vPath &&
+                   sName == oEntry.oField.sLabel && sTarget.starts_with(oEntry.oField.sKey);
+        };
+
+        auto itEntry = std::ranges::find_if(vCatalog, fnMatchesEntry);
 
         if (itEntry == vCatalog.end())
             break;
@@ -458,12 +456,12 @@ void CMenu::SearchResults(SBox rcPane)
 
         if (bInner && !oGroup.vFields.front().iIcon)
         {
-            const auto nCurrentCount = std::ranges::find_if(
-                                           oGroup.vFields,
-                                           [](const auto &oField)
-                                           {
-                                               return oField.iIcon != 0;
-                                           }) -
+            const auto fnHasIcon = [](const auto &oField)
+            {
+                return oField.iIcon != 0;
+            };
+
+            const auto nCurrentCount = std::ranges::find_if(oGroup.vFields, fnHasIcon) -
                                        oGroup.vFields.begin();
 
             oItems.Panel({rcPanel.fX, rcPanel.fY, rcPanel.fWidth, 16.5f + nCurrentCount * 39.5f}, 18, clrNested);

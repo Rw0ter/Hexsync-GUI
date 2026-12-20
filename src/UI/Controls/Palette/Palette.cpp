@@ -107,14 +107,7 @@ void CItems::Skybox(SPopup &oPopup)
         Color clrTint = CColor::Alpha(0xffffffff, oHost.fAlpha);
 
         if (hTexture)
-            oHost.pDraw->AddImageRounded(
-                hTexture,
-                Pos(rcArea.fX, rcArea.fY),
-                Pos(rcArea.Right(), rcArea.Bottom()),
-                {0, 0},
-                {1, 1},
-                clrTint,
-                13 * oHost.fScale);
+            oHost.pDraw->AddImageRounded(hTexture, Pos(rcArea.fX, rcArea.fY), Pos(rcArea.Right(), rcArea.Bottom()), {0, 0}, {1, 1}, clrTint, 13 * oHost.fScale);
 
         for (int iVertex = iFirstVertex; iVertex < oHost.pDraw->VtxBuffer.Size; ++iVertex)
         {
@@ -124,18 +117,8 @@ void CItems::Skybox(SPopup &oPopup)
             oVertex.col = CColor::Alpha(oVertex.col, fProgress * fProgress * (bHot ? .8f : .62f));
         }
 
-        Border(
-            rcArea,
-            13,
-            bSelected ? CColor::Alpha(CTheme::clrAccent, .6f)
-            : bHot    ? CColor::Alpha(CTheme::clrMuted, .4f)
-                      : CMenuStyle::CardBorder());
-        Text(
-            rcArea.fX + 15,
-            rcArea.Cy(),
-            oField.vChoices[iIndex],
-            bSelected ? CTheme::clrWhite : CTheme::clrInk,
-            SControlText::fPreview);
+        Border(rcArea, 13, bSelected ? CColor::Alpha(CTheme::clrAccent, .6f) : bHot    ? CColor::Alpha(CTheme::clrMuted, .4f) : CMenuStyle::CardBorder());
+        Text(rcArea.fX + 15, rcArea.Cy(), oField.vChoices[iIndex], bSelected ? CTheme::clrWhite : CTheme::clrInk, SControlText::fPreview);
 
         if (bHot && Click(rcArea))
             Base(oField) = iIndex;
@@ -184,13 +167,7 @@ void CItems::Palette(SPopup &oPopup)
             SBox rcTab{rcBounds.Mid() + 41.f * (iIndex - 3.5f) - 15, rcBounds.fY + 12, 30, 30};
             auto iSaved = oHost.Effective(oItem.sKey);
 
-            float fFactor = Animate(
-                "item-tab/" + oItem.sKey,
-                oPopup.iIndex == iIndex ? 1.f
-                : Hover(rcTab)          ? .5f
-                                        : 0.f,
-                24,
-                float(oPopup.iIndex == iIndex));
+            float fFactor = Animate("item-tab/" + oItem.sKey, oPopup.iIndex == iIndex ? 1.f : Hover(rcTab)          ? .5f : 0.f, 24, float(oPopup.iIndex == iIndex));
 
             Fill(rcTab, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 15), CColor::Rgb(0x142555, 15)), fFactor), 9);
             PaintChip(rcTab.In(6), iSaved ? Color(iSaved) : arrDefaults[iIndex], 5);
@@ -261,10 +238,7 @@ void CItems::Palette(SPopup &oPopup)
                 float fPhase = Animate("tab/" + fnKey(iIndex), fSelected, 27.73f, fSelected);
                 float fHover = Animate("tab-hover/" + fnKey(iIndex), float(Hover(rcTab)), 24);
 
-                Fill(
-                    rcTab,
-                    CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 13), CColor::Rgb(0x142555, 13)), std::max(fPhase, fHover)),
-                    10);
+                Fill(rcTab, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 13), CColor::Rgb(0x142555, 13)), std::max(fPhase, fHover)), 10);
                 PaintChip(rcChip, Value(oItem), 5);
                 oHost.RightClick(rcTab, oItem);
 
@@ -310,12 +284,7 @@ void CItems::Palette(SPopup &oPopup)
             SBox rcArea{fX, rcBounds.fY + (bPlainChips ? 11 : 12), arrWidths[iIndex], bPlainChips ? 32.f : 30.f};
             float fHover = Animate("tab-hover/" + fnKey(iIndex), Hover(rcArea) ? 1.f : 0.f, 24);
 
-            Fill(
-                rcArea,
-                CColor::Alpha(
-                    CColor::Themed(CColor::Rgb(0xffffff, 13), CColor::Rgb(0x142555, 13)),
-                    std::max(fHover, arrWeights[iIndex])),
-                10);
+            Fill(rcArea, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 13), CColor::Rgb(0x142555, 13)), std::max(fHover, arrWeights[iIndex])), 10);
 
             SSetting oItem{fnKey(iIndex), vNames[iIndex], Swatch, (int)arrDefaults[iIndex]};
 
@@ -331,15 +300,7 @@ void CItems::Palette(SPopup &oPopup)
                 const float fSize = SControlText::fPreview *
                                     std::min(1.f, (fLabelRoom - 3) / std::max(1.f, Width(vNames[iIndex], SControlText::fPreview)));
 
-                Text(
-                    fX + 33,
-                    rcArea.Cy() + .5f,
-                    vNames[iIndex],
-                    CColor::Alpha(CTheme::clrAccent, arrWeights[iIndex]),
-                    fSize,
-                    0,
-                    nullptr,
-                    rcArea.fWidth - 34);
+                Text(fX + 33, rcArea.Cy() + .5f, vNames[iIndex], CColor::Alpha(CTheme::clrAccent, arrWeights[iIndex]), fSize, 0, nullptr, rcArea.fWidth - 34);
             }
 
             oHost.RightClick(rcArea, oItem);
@@ -396,12 +357,7 @@ void CItems::Palette(SPopup &oPopup)
     const bool bHasAlpha = oStyle.bAlpha;
     const bool bWide = bModelColor || rcBounds.fWidth >= 331;
 
-    SBox rcSaturationValue{
-        rcBounds.fX + (bWide ? 13 : 12),
-        rcBounds.fY + (bModelColor ? 61 : 60),
-        bItemColors || bWide ? 305.f : 306.f,
-        bModelColor ? 305.f : 306.f
-    },
+    SBox rcSaturationValue{rcBounds.fX + (bWide ? 13 : 12), rcBounds.fY + (bModelColor ? 61 : 60), bItemColors || bWide ? 305.f : 306.f, bModelColor ? 305.f : 306.f},
         rcHue{rcSaturationValue.fX, rcBounds.fY + (bWide && bHasAlpha ? 381.5f : 381.f), rcSaturationValue.fWidth, 10};
 
     bool bDirty = false;
@@ -507,11 +463,7 @@ void CItems::Palette(SPopup &oPopup)
         {
             int iMaximum = 255;
 
-            int iValue = bHsv && iIndex < 3 ? int(roundf(
-                                                  (iIndex == 0      ? fHue
-                                                      : iIndex == 1 ? fSaturation
-                                                                    : fBrightness) *
-                                                  iMaximum))
+            int iValue = bHsv && iIndex < 3 ? int(roundf((iIndex == 0      ? fHue : iIndex == 1 ? fSaturation : fBrightness) * iMaximum))
                                             : (iColor >> (8 * iIndex)) & 255;
 
             SBox rcArea = bHasAlpha ? SBox{rcBounds.fX + 112 + iIndex * 45, fInputY - 14, 41, 29}
@@ -564,13 +516,7 @@ void CItems::Palette(SPopup &oPopup)
         string sDigits = oPopup.sFilter.substr(oPopup.sFilter.starts_with('#') ? 1 : 0);
         const bool bFocus = Click({rcField.fX + 25.f, rcField.fY, 11.5f, rcField.fHeight});
 
-        if (Input(
-                rcInput,
-                "hex" + sId,
-                sDigits,
-                bHasAlpha ? "RRGGBBAA" : "RRGGBB",
-                bFocus,
-                ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsHexadecimal | ImGuiInputTextFlags_CharsUppercase))
+        if (Input(rcInput, "hex" + sId, sDigits, bHasAlpha ? "RRGGBBAA" : "RRGGBB", bFocus, ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsHexadecimal | ImGuiInputTextFlags_CharsUppercase))
         {
             oPopup.sFilter = "#" + sDigits;
 
@@ -613,15 +559,9 @@ void CItems::Palette(SPopup &oPopup)
     Gradient(rcSaturationValue, 0xffffffff, ImColor::HSV(oView.fHue, 1, 1), 11);
     Gradient(rcSaturationValue, 0, 0xff000000, 11, true);
 
-    float fMarkerX = clamp(
-        rcSaturationValue.fX + rcSaturationValue.fWidth * oView.fSaturation,
-        rcSaturationValue.fX + 3,
-        rcSaturationValue.Right() - 3);
+    float fMarkerX = clamp(rcSaturationValue.fX + rcSaturationValue.fWidth * oView.fSaturation, rcSaturationValue.fX + 3, rcSaturationValue.Right() - 3);
 
-    float fMarkerY = clamp(
-        rcSaturationValue.fY + rcSaturationValue.fHeight * (1 - oView.fValue),
-        rcSaturationValue.fY + 3,
-        rcSaturationValue.Bottom() - 3);
+    float fMarkerY = clamp(rcSaturationValue.fY + rcSaturationValue.fHeight * (1 - oView.fValue), rcSaturationValue.fY + 3, rcSaturationValue.Bottom() - 3);
 
     for (int iIndex = 0; iIndex < 5; iIndex++)
         Dot(fMarkerX + 1, fMarkerY + 3, 14.f - iIndex, CColor::Rgb(0, 22));
@@ -636,12 +576,7 @@ void CItems::Palette(SPopup &oPopup)
         float fLeftInset = iIndex == 0 ? 5.f : 0.f;
         const float fSegmentWidth = rcHue.fWidth / 6;
 
-        SBox rcStrip{
-            rcHue.fX + fSegmentWidth * iIndex + fLeftInset,
-            rcHue.fY,
-            fSegmentWidth - fLeftInset - (iIndex == 5 ? 5.f : 0.f),
-            rcHue.fHeight
-        };
+        SBox rcStrip{rcHue.fX + fSegmentWidth * iIndex + fLeftInset, rcHue.fY, fSegmentWidth - fLeftInset - (iIndex == 5 ? 5.f : 0.f), rcHue.fHeight};
 
         Gradient(rcStrip, ImColor::HSV(iIndex / 6.f, 1, 1), ImColor::HSV((iIndex + 1) / 6.f, 1, 1));
     }

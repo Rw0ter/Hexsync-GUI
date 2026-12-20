@@ -39,10 +39,7 @@ struct SPaletteStyle
         oStyle.bAlpha = bWorld || bAmbience || bVisualize || bModel || bMouse || bIndicators || bScope ||
                         sKey == "3//HUD/Scope Overlay/Glow.rgb" || sKey.contains("/ESP Items/");
 
-        auto fnPair = [&](Color clrSecondary,
-                          EHeader eHeader = EHeader::Chips,
-                          string_view sPrimaryLabel = "Primary",
-                          string_view sSecondaryLabel = "Secondary")
+        auto fnPair = [&](Color clrSecondary, EHeader eHeader = EHeader::Chips, string_view sPrimaryLabel = "Primary", string_view sSecondaryLabel = "Secondary")
         {
             oStyle.eHeader = eHeader;
             oStyle.iCount = 2;
@@ -181,8 +178,7 @@ struct SPaletteRows
     SPaletteRows(CItems &oItems, const SPopup &oPopup, string_view sDrag = {})
         : bScope(oPopup.sKey == "3//HUD/Scope Overlay.rgb"), bFog(oPopup.sKey.ends_with("/EFFECTS/Fog.rgb")),
           bSunlight(oPopup.sKey.ends_with("/EFFECTS/Sunlight.rgb")),
-          bRadius(
-              oPopup.sKey == "3//WORLD ESP/Grenades/Smoke Radius.rgb" || oPopup.sKey == "3//WORLD ESP/Grenades/Inferno Radius.rgb"),
+          bRadius(oPopup.sKey == "3//WORLD ESP/Grenades/Smoke Radius.rgb" || oPopup.sKey == "3//WORLD ESP/Grenades/Inferno Radius.rgb"),
           bImpacts(oPopup.sKey.starts_with("3//MISCELLANEOUS/Bullet Impacts/")),
           bTight(bScope || bImpacts || oPopup.sKey.starts_with("3//WORLD ESP/Grenades/"))
     {

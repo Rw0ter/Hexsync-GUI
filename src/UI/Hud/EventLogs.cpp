@@ -96,12 +96,12 @@ void CMenu::DrawEventLogs(float fHudScale, SBox rcWatermark)
         {iPurchase, clrBought, arrSecondBuy, arrSmg}
     };
 
-    const auto itPopup = std::ranges::find_if(
-        vPopups,
-        [&](const SPopup &oPopup)
-        {
-            return oPopup.sKey == sWin + "Event Logs" || oPopup.sKey == sEvents || oPopup.sKey == sEvents + ".rgb";
-        });
+    const auto fnIsEventPopup = [&](const SPopup &oPopup)
+    {
+        return oPopup.sKey == sWin + "Event Logs" || oPopup.sKey == sEvents || oPopup.sKey == sEvents + ".rgb";
+    };
+
+    const auto itPopup = std::ranges::find_if(vPopups, fnIsEventPopup);
 
     const bool bReduced = Effective(sLog + "Reduce Motion") != 0;
     const bool bFirst = mMotion.try_emplace("hud/logs/ready", 1.f).second;
@@ -337,13 +337,7 @@ void CMenu::DrawEventLogs(float fHudScale, SBox rcWatermark)
         for (auto &oItem : oRow.vItems)
         {
             if (auto hTexture = pGraphics->Image(oItem.pszKey, 15 * fCurrentScale * fScale))
-                pDraw->AddImage(
-                    hTexture,
-                    oItems.Pos(fCurrentX, rcPill.Cy() - 7.5f * fCurrentScale),
-                    oItems.Pos(fCurrentX + oItem.fWidth * fCurrentScale, rcPill.Cy() + 7.5f * fCurrentScale),
-                    {0, 0},
-                    {1, 1},
-                    CColor::Alpha(oRow.clrTint, fAlpha));
+                pDraw->AddImage(hTexture, oItems.Pos(fCurrentX, rcPill.Cy() - 7.5f * fCurrentScale), oItems.Pos(fCurrentX + oItem.fWidth * fCurrentScale, rcPill.Cy() + 7.5f * fCurrentScale), {0, 0}, {1, 1}, CColor::Alpha(oRow.clrTint, fAlpha));
 
             fCurrentX += (oItem.fWidth + 4) * fCurrentScale;
         }

@@ -11,9 +11,5 @@ Color CColor::Mix(Color clrStart, Color clrEnd, float fFactor)
 {
     auto vX = ImGui::ColorConvertU32ToFloat4(clrStart), vY = ImGui::ColorConvertU32ToFloat4(clrEnd);
 
-    return ImGui::ColorConvertFloat4ToU32(
-        {std::lerp(vX.x, vY.x, fFactor),
-            std::lerp(vX.y, vY.y, fFactor),
-            std::lerp(vX.z, vY.z, fFactor),
-            std::lerp(vX.w, vY.w, fFactor)});
+    return ImGui::ColorConvertFloat4ToU32({std::lerp(vX.x, vY.x, fFactor), std::lerp(vX.y, vY.y, fFactor), std::lerp(vX.z, vY.z, fFactor), std::lerp(vX.w, vY.w, fFactor)});
 }

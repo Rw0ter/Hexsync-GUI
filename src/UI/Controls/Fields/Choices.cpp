@@ -40,8 +40,7 @@ void CItems::ScrollText(SBox rcArea, const string &sText, Color clrTint, float f
         Text(rcArea.fX + (fTravel - fOffset) / fStretch, rcArea.Cy(), sText, clrTint, fSize);
 }
 
-void CItems::ChoicePreview(
-    SBox rcArea, const string &sKey, const string &sText, Color clrTint, float fSize, bool bHovered, float fAlign, float fStretch)
+void CItems::ChoicePreview(SBox rcArea, const string &sKey, const string &sText, Color clrTint, float fSize, bool bHovered, float fAlign, float fStretch)
 {
     const float fWidth = Width(sText, fSize) * fStretch;
 
@@ -68,12 +67,12 @@ void CItems::ChoicePreview(
 
     if (bHovered && itEntry == mPreviews.end())
     {
-        std::erase_if(
-            mPreviews,
-            [iFrame](const auto &oEntry)
-            {
-                return oEntry.second.iFrame < iFrame - 1;
-            });
+        const auto fnExpired = [iFrame](const auto &oEntry)
+        {
+            return oEntry.second.iFrame < iFrame - 1;
+        };
+
+        std::erase_if(mPreviews, fnExpired);
         itEntry = mPreviews.try_emplace(sKey).first;
     }
 
@@ -136,19 +135,8 @@ float CItems::Drop(SBox rcArea, const SSetting &oSetting, bool bMain)
     const bool bBinding = oSetting.sKey.starts_with('@');
     const float fInset = bMain ? 8.5f : bBinding ? 7.5f : 8.f;
 
-    ChoicePreview(
-        {rcArea.fX + fInset, rcArea.fY + (bMain ? .325f : 0.f), fTextWidth, rcArea.fHeight},
-        oSetting.sKey,
-        Display(oSetting, Value(oSetting)),
-        CTheme::clrInk,
-        SControlText::fPreview,
-        bHovered);
-    Icon(
-        rcArea.Right() - (bMain ? 13.f : 14.f),
-        rcArea.Cy() - (bMain ? .635f : 0.f),
-        0xf078,
-        CTheme::clrInk,
-        bMain ? 12.45f : 12.f);
+    ChoicePreview({rcArea.fX + fInset, rcArea.fY + (bMain ? .325f : 0.f), fTextWidth, rcArea.fHeight}, oSetting.sKey, Display(oSetting, Value(oSetting), bBinding ? EValueView::Binding : EValueView::Normal), CTheme::clrInk, SControlText::fPreview, bHovered);
+    Icon(rcArea.Right() - (bMain ? 13.f : 14.f), rcArea.Cy() - (bMain ? .635f : 0.f), 0xf078, CTheme::clrInk, bMain ? 12.45f : 12.f);
 
     if (Click(rcField))
     {
@@ -282,12 +270,7 @@ void CItems::ChoicesPane(SPopup &oPopup)
     const float fContentHeight = oSetting.vChoices.size() * fStep;
     const float fPaddingY = clamp((oPopup.rcBounds.fHeight - fContentHeight) * .5f, 6.f, 8.5f);
 
-    SBox rcView{
-        oPopup.rcBounds.fX + 8,
-        oPopup.rcBounds.fY + fPaddingY,
-        oPopup.rcBounds.fWidth - 16,
-        oPopup.rcBounds.fHeight - fPaddingY * 2
-    };
+    SBox rcView{oPopup.rcBounds.fX + 8, oPopup.rcBounds.fY + fPaddingY, oPopup.rcBounds.fWidth - 16, oPopup.rcBounds.fHeight - fPaddingY * 2};
 
     const bool bWatermark = bMulti && oSetting.sKey.ends_with("/Watermark/Items");
     const bool bBinding = oSetting.sKey.starts_with('@');
@@ -366,9 +349,7 @@ void CItems::ChoicesPane(SPopup &oPopup)
                 auto sArt = "esp/" + string(vImages[iIndex]) + "@" + to_string(clamp(int(roundf(56 * oHost.fScale)), 24, 128));
                 float fWidth = bMulti ? 25.f : 52.f, fHeight = bMulti ? 19.f : 21.f;
 
-                oHost.Artwork(
-                    sArt,
-                    {oPopup.rcBounds.fX + (bMulti ? 33 : 43) - fWidth * .5f, rcArea.Cy() - fHeight * .5f, fWidth, fHeight});
+                oHost.Artwork(sArt, {oPopup.rcBounds.fX + (bMulti ? 33 : 43) - fWidth * .5f, rcArea.Cy() - fHeight * .5f, fWidth, fHeight});
             }
         }
 
@@ -376,13 +357,7 @@ void CItems::ChoicesPane(SPopup &oPopup)
         {
             const float fIconX = oPopup.rcBounds.fX + 34 + 28 * fCheckProgress;
 
-            CWatermarkIcons::Draw(
-                oHost.pDraw,
-                Pos(fIconX, rcArea.Cy()),
-                oHost.fScale,
-                CColor::Alpha(clrContent, oHost.fAlpha),
-                iIndex,
-                oHost.pIcons);
+            CWatermarkIcons::Draw(oHost.pDraw, Pos(fIconX, rcArea.Cy()), oHost.fScale, CColor::Alpha(clrContent, oHost.fAlpha), iIndex, oHost.pIcons);
             fLeft = fIconX + 29.f - fCheckProgress;
         }
 

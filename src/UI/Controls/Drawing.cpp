@@ -44,20 +44,12 @@ void CItems::EndClip()
 void CItems::Fill(SBox rcArea, Color clrFill, float fRadius)
 {
     if (rcArea.fWidth > 0 && rcArea.fHeight > 0)
-        oHost.pDraw->AddRectFilled(
-            Pos(rcArea.fX, rcArea.fY),
-            Pos(rcArea.Right(), rcArea.Bottom()),
-            CColor::Alpha(clrFill, oHost.fAlpha),
-            fRadius * oHost.fScale);
+        oHost.pDraw->AddRectFilled(Pos(rcArea.fX, rcArea.fY), Pos(rcArea.Right(), rcArea.Bottom()), CColor::Alpha(clrFill, oHost.fAlpha), fRadius * oHost.fScale);
 }
 
 void CItems::Border(SBox rcArea, float fRadius, Color clrStroke)
 {
-    oHost.pDraw->AddRect(
-        Pos(rcArea.fX, rcArea.fY),
-        Pos(rcArea.Right(), rcArea.Bottom()),
-        CColor::Alpha(clrStroke, oHost.fAlpha),
-        fRadius * oHost.fScale);
+    oHost.pDraw->AddRect(Pos(rcArea.fX, rcArea.fY), Pos(rcArea.Right(), rcArea.Bottom()), CColor::Alpha(clrStroke, oHost.fAlpha), fRadius * oHost.fScale);
 }
 
 void CItems::Panel(SBox rcArea, float fRadius, Color clrBackground)
@@ -73,13 +65,7 @@ void CItems::Shadow(SBox rcArea, float fRadius, Color clrShadow, int iWidth)
         auto rcBounds = rcArea.In(-float(iOffset));
         float fAlpha = oHost.fAlpha * expf(-4.f * iOffset * iOffset / (iWidth * iWidth)) * .48f;
 
-        oHost.pDraw->AddRect(
-            Pos(rcBounds.fX, rcBounds.fY),
-            Pos(rcBounds.Right(), rcBounds.Bottom()),
-            CColor::Alpha(clrShadow, fAlpha),
-            oHost.fScale * (fRadius + iOffset),
-            0,
-            1.8f);
+        oHost.pDraw->AddRect(Pos(rcBounds.fX, rcBounds.fY), Pos(rcBounds.Right(), rcBounds.Bottom()), CColor::Alpha(clrShadow, fAlpha), oHost.fScale * (fRadius + iOffset), 0, 1.8f);
     }
 }
 
@@ -114,28 +100,27 @@ float CItems::Width(const string &sValue, float fSize, ImFont *pFont)
 {
     const auto &sText = !bLiteral && oHost.Effective("$Language") ? CLanguage::Text(sValue) : sValue;
 
-    if (pFont != oHost.pIcons && std::ranges::any_of(
-                                     sText,
-                                     [](unsigned char chValue)
-                                     {
-                                         return chValue >= 128;
-                                     }))
+    const auto fnNonAscii = [](unsigned char chValue)
+    {
+        return chValue >= 128;
+    };
+
+    if (pFont != oHost.pIcons && std::ranges::any_of(sText, fnNonAscii))
         pFont = oHost.pFont;
 
     return (pFont ? pFont : oHost.pFont)->CalcTextSizeA(fSize * oHost.fScale, FLT_MAX, 0, sText.c_str()).x / oHost.fScale;
 }
 
-void CItems::Text(
-    float fX, float fCenterY, const string &sValue, Color clrText, float fSize, float fAlign, ImFont *pFont, float fMax)
+void CItems::Text(float fX, float fCenterY, const string &sValue, Color clrText, float fSize, float fAlign, ImFont *pFont, float fMax)
 {
     const auto &sText = !bLiteral && oHost.Effective("$Language") ? CLanguage::Text(sValue) : sValue;
 
-    if (pFont != oHost.pIcons && std::ranges::any_of(
-                                     sText,
-                                     [](unsigned char chValue)
-                                     {
-                                         return chValue >= 128;
-                                     }))
+    const auto fnNonAscii = [](unsigned char chValue)
+    {
+        return chValue >= 128;
+    };
+
+    if (pFont != oHost.pIcons && std::ranges::any_of(sText, fnNonAscii))
         pFont = oHost.pFont;
 
     if (sText.empty())
@@ -256,11 +241,5 @@ void CItems::Icon(float fX, float fCenterY, int iGlyph, Color clrTint, float fSi
 void CItems::Picture(const string &sKey, SBox rcArea, Color clrTint)
 {
     if (auto hTexture = oHost.pGraphics->Image(sKey))
-        oHost.pDraw->AddImage(
-            hTexture,
-            Pos(rcArea.fX, rcArea.fY),
-            Pos(rcArea.Right(), rcArea.Bottom()),
-            {0, 0},
-            {1, 1},
-            CColor::Alpha(clrTint, oHost.fAlpha));
+        oHost.pDraw->AddImage(hTexture, Pos(rcArea.fX, rcArea.fY), Pos(rcArea.Right(), rcArea.Bottom()), {0, 0}, {1, 1}, CColor::Alpha(clrTint, oHost.fAlpha));
 }

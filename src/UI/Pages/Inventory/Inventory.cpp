@@ -205,12 +205,7 @@ void CMenu::Loadout()
         {
             constexpr float fArtworkWidth = 130;
 
-            SBox rcArtwork{
-                rcArea.Mid() - fArtworkWidth * .5f,
-                rcArea.Cy() - 2 - fArtworkWidth * .375f,
-                fArtworkWidth,
-                fArtworkWidth * .75f
-            };
+            SBox rcArtwork{rcArea.Mid() - fArtworkWidth * .5f, rcArea.Cy() - 2 - fArtworkWidth * .375f, fArtworkWidth, fArtworkWidth * .75f};
 
             oItems.Picture(oFinish.sIcon, rcArtwork);
         }
@@ -231,21 +226,13 @@ void CMenu::Loadout()
                     auto vTopLeft = oItems.Pos(rcArea.Mid() - fHalfWidth, rcArea.fY + 14);
                     auto vBottomRight = oItems.Pos(rcArea.Mid() + fHalfWidth, rcArea.fY + 14 + vPortrait.y * fPortraitScale);
 
-                    pDraw->AddImage(
-                        hTexture,
-                        vTopLeft,
-                        vBottomRight,
-                        {vUV.x, vUV.y},
-                        {vUV.z, vUV.w},
-                        CColor::Alpha(0xffffffff, fAlpha));
+                    pDraw->AddImage(hTexture, vTopLeft, vBottomRight, {vUV.x, vUV.y}, {vUV.z, vUV.w}, CColor::Alpha(0xffffffff, fAlpha));
                 }
 
                 oItems.EndClip();
             }
             else
-                Artwork(
-                    oFinish.sIcon,
-                    {rcArea.Mid() - .5f * vIconSize.x, rcArea.Cy() - .5f * vIconSize.y - 2, vIconSize.x, vIconSize.y});
+                Artwork(oFinish.sIcon, {rcArea.Mid() - .5f * vIconSize.x, rcArea.Cy() - .5f * vIconSize.y - 2, vIconSize.x, vIconSize.y});
         }
 
         int iRank = iIndex == 15 && iId != CItemData::arrDefault[iTeam][iIndex] ? 5 : oFinish.iRank;

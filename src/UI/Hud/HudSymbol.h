@@ -8,8 +8,7 @@ class CHudSymbol
   public:
     // Evaluate the outlines in logical pixels. Fill applies the menu's opacity and clip.
     template <class Distance>
-    static void Outline(
-        CItems &oItems, float fX, float fY, ImU32 clrColor, float fRadiusX, float fRadiusY, Distance fnDistance, float fZoom = 1)
+    static void Outline(CItems &oItems, float fX, float fY, ImU32 clrColor, float fRadiusX, float fRadiusY, Distance fnDistance, float fZoom = 1)
     {
         const auto vCenter = oItems.Pos(fX, fY);
         const float fScale = (oItems.Pos(fX + 32, fY).x - vCenter.x) / 32;
@@ -19,19 +18,12 @@ class CHudSymbol
 
         const float fUnit = 1 / fScale;
 
-        Paint(
-            vCenter,
-            fScale * fZoom,
-            clrColor,
-            fRadiusX,
-            fRadiusY,
-            fnDistance,
-            [&](int iLeft, int iRight, int iPixelY, Color clrInk)
-            {
-                oItems.Fill(
-                    {fX + (iLeft - vCenter.x) * fUnit, fY + (iPixelY - vCenter.y) * fUnit, (iRight - iLeft) * fUnit, fUnit},
-                    clrInk);
-            });
+        const auto fnFillSpan = [&](int iLeft, int iRight, int iPixelY, Color clrInk)
+        {
+            oItems.Fill({fX + (iLeft - vCenter.x) * fUnit, fY + (iPixelY - vCenter.y) * fUnit, (iRight - iLeft) * fUnit, fUnit}, clrInk);
+        };
+
+        Paint(vCenter, fScale * fZoom, clrColor, fRadiusX, fRadiusY, fnDistance, fnFillSpan);
     }
 
     static float Rounded(float fX, float fY, float fRadius)
@@ -46,8 +38,7 @@ class CHudSymbol
     // Distances are in design units. Merge runs so adding a larger icon doesn't
     // require a draw-list quad for every pixel of its interior.
     template <class Distance, class Emit>
-    static void Paint(
-        ImVec2 vCenter, float fScale, Color clrColor, float fRadiusX, float fRadiusY, Distance fnDistance, Emit fnPaint)
+    static void Paint(ImVec2 vCenter, float fScale, Color clrColor, float fRadiusX, float fRadiusY, Distance fnDistance, Emit fnPaint)
     {
         if (fScale <= 0 || !(clrColor & IM_COL32_A_MASK))
             return;

@@ -15,7 +15,7 @@ struct CMenu::SHotkeyHud
         float fProgress = 0;
         CHudScalar oLabelSize, oStatusSize, oToggle, oHighlight;
         CHudColorTrack oStatusColor;
-        float fStatusWidth = 0, fWidth = 0, fOffset = 0;
+        float fStatusWidth = 0, fWidth = 0, fOffset = 0, fValueSize = 0;
     };
 
     string sPreset;
@@ -184,7 +184,9 @@ void CMenu::DrawHotkeys(float fHudScale)
             sLabel = HotkeyName(pConfig->Number(sId + "key")) + "  " + sLabel;
 
         string sValue =
-            oCurrentSetting.eType != Switch && oCurrentSetting.eType != Swatch ? oItems.Display(oCurrentSetting, iActive) : "";
+            oCurrentSetting.eType != Switch && oCurrentSetting.eType != Swatch
+                ? oItems.Display(oCurrentSetting, iActive, CItems::EValueView::Binding)
+                : "";
         const string sRowKey = oCurrentSetting.iItemMask ? sTarget + "/#" + to_string(oCurrentSetting.iItemMask) : sTarget;
 
         fnPut(sRowKey, sId, std::move(sLabel), std::move(sValue), std::move(oCurrentSetting), iActive);
@@ -203,13 +205,7 @@ void CMenu::DrawHotkeys(float fHudScale)
         auto sTarget = "0/" + pConfig->EditText("weapon", "Global") + "/SELECTION/Min Damage";
         const auto iValue = Effective(sTarget, 10);
 
-        fnPut(
-            sTarget,
-            "",
-            Effective("$Language") ? CLanguage::Text("Min Damage") : "min damage",
-            to_string(iValue),
-            CControls::Mark()->Range("Min Damage", 10, 100),
-            iValue);
+        fnPut(sTarget, "", Effective("$Language") ? CLanguage::Text("Min Damage") : "min damage", to_string(iValue), CControls::Mark()->Range("Min Damage", 10, 100), iValue);
     }
 
     constexpr float fMinimum = 118, fValueGap = 6.25f;
@@ -227,8 +223,19 @@ void CMenu::DrawHotkeys(float fHudScale)
 
         // Tabular advances at 125% give 24, 33 and 42 px value chips.
         float fTextWidth = bNumber ? (1.f + 9.f * float(oRow.sValue.size())) * fHudScale : oItems.Width(oRow.sValue, fTypeSize);
-        float fStatus = oRow.sValue.empty() ? 35 * fHudScale : clamp(fTextWidth + 14 * fHudScale, 24 * fHudScale, 128 * fHudScale);
         float fLabelWidth = std::min(220.f, roundf(oItems.Width(oRow.sLabel, fTypeSize) / fHudScale) + 15) * fHudScale;
+        const bool bCombo = oRow.oSetting.eType == Single || oRow.oSetting.eType == Multi;
+        const float fAvailable = std::max(24 * fHudScale, vPopupLimit.x - fLabelWidth - (fValueGap + 2) * fHudScale);
+        const float fLimit = bCombo ? fAvailable : 128 * fHudScale;
+        oRow.fValueSize = fTypeSize;
+
+        if (bCombo && fTextWidth > fLimit - 14 * fHudScale)
+        {
+            oRow.fValueSize *= (fLimit - 14 * fHudScale) / fTextWidth;
+            fTextWidth = oItems.Width(oRow.sValue, oRow.fValueSize);
+        }
+
+        const float fStatus = oRow.sValue.empty() ? 35 * fHudScale : clamp(fTextWidth + 14 * fHudScale, 24 * fHudScale, fLimit);
 
         oRow.fStatusWidth = oRow.oStatusSize.Update(fStatus / fHudScale, dNow) * fHudScale;
         oRow.fWidth = oRow.oLabelSize.Update(fLabelWidth / fHudScale, dNow) * fHudScale;
@@ -243,12 +250,12 @@ void CMenu::DrawHotkeys(float fHudScale)
         fContentWidth = std::max(fContentWidth, oRow.fWidth);
     }
 
-    std::erase_if(
-        oHud.mRows,
-        [](const auto &oItem)
-        {
-            return !oItem.second.bPresent && oItem.second.fProgress <= 0;
-        });
+    const auto fnExpired = [](const auto &oItem)
+    {
+        return !oItem.second.bPresent && oItem.second.fProgress <= 0;
+    };
+
+    std::erase_if(oHud.mRows, fnExpired);
 
     // The first shortcut shows the whole caption at once. Releasing the
     // last one restores the short caption before its opacity decays.
@@ -292,14 +299,7 @@ void CMenu::DrawHotkeys(float fHudScale)
         const float fCurrentWidth = bDynamic && bAny ? fWidth : fMinimum * fHudScale;
         SBox rcHeader{bAlign ? rcPanel.Right() - fCurrentWidth : rcPanel.fX, rcPanel.fY, fCurrentWidth, fTitleHeight};
 
-        HudTitle(
-            rcHeader,
-            bMirror ? EHudHeading::RightHotkeys : EHudHeading::Hotkeys,
-            fHudScale,
-            clrMarker,
-            fRounding,
-            clrBackground,
-            fPanelOpacity);
+        HudTitle(rcHeader, bMirror ? EHudHeading::RightHotkeys : EHudHeading::Hotkeys, fHudScale, clrMarker, fRounding, clrBackground, fPanelOpacity);
 
         if (oItems.Click(rcHeader, 1))
             Open({Bindings});
@@ -325,9 +325,7 @@ void CMenu::DrawHotkeys(float fHudScale)
     // A leaving label can outlive a wide header. Preserve its full text and
     // clip the slide only along the anchored edge.
     const float fClipWidth = std::max(rcView.fWidth, fContentWidth);
-    const CItems::CClipScope oClip(
-        oItems,
-        {bAlign ? rcView.Right() - fClipWidth : rcView.fX, rcView.fY, fClipWidth, fHeight + 28 * fHudScale});
+    const CItems::CClipScope oClip(oItems, {bAlign ? rcView.Right() - fClipWidth : rcView.fX, rcView.fY, fClipWidth, fHeight + 28 * fHudScale});
     const CHudPainter oPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha};
 
     for (auto &[sUnusedKey, oRow] : oHud.mRows)
@@ -385,30 +383,21 @@ void CMenu::DrawHotkeys(float fHudScale)
                     oItems.Icon(rcStatus.Mid(), rcArea.Cy(), 0xf205, CColor::Alpha(clrTint, fOn), 15 * fHudScale);
             }
             else if (oRow.oSetting.eType == Swatch)
-                oItems.Fill(
-                    rcStatus.In(6 * fUnit),
-                    CColor::Alpha(oRow.oStatusColor.Update(oRow.iActive, dNow, .10f), fOpacity),
-                    6 * fUnit);
+                oItems.Fill(rcStatus.In(6 * fUnit), CColor::Alpha(oRow.oStatusColor.Update(oRow.iActive, dNow, .10f), fOpacity), 6 * fUnit);
             else if (rcStatus.fWidth > 8 * fUnit)
             {
                 float fPulse = oRow.oHighlight.Update(dNow < oRow.dHighlightUntil ? 1.f : 0.f, dNow, .10f);
 
                 // Fade the whole value before the shrinking bubble could display
                 // a truncated number, such as the first digit of a two-digit value.
-                float fText = std::min(oItems.Width(oRow.sValue, fTypeSize), 120 * fHudScale);
+                const bool bCombo = oRow.oSetting.eType == Single || oRow.oSetting.eType == Multi;
+                const float fTextWidth = oItems.Width(oRow.sValue, oRow.fValueSize);
+                const float fText = bCombo ? fTextWidth : std::min(fTextWidth, 120 * fHudScale);
                 float fFit = clamp((rcStatus.fWidth - fText - 2 * fUnit) / (6 * fUnit), 0.f, 1.f);
                 Color clrTint = CColor::Alpha(CColor::Mix(clrInk, clrMarker, fPulse), fOpacity * fFit);
 
                 if (fFit > 0)
-                    oItems.Text(
-                        rcStatus.Mid() - .625f * fUnit,
-                        rcArea.Cy() - fUnit,
-                        oRow.sValue,
-                        clrTint,
-                        fTypeSize,
-                        .5f,
-                        nullptr,
-                        fText);
+                    oItems.Text(rcStatus.Mid() - .625f * fUnit, rcArea.Cy() - fUnit, oRow.sValue, clrTint, oRow.fValueSize, .5f, nullptr, bCombo ? 0.f : fText);
             }
         }
 
@@ -417,15 +406,7 @@ void CMenu::DrawHotkeys(float fHudScale)
 
         rcName.fWidth -= fInset;
         fnChip(rcName, 1);
-        oItems.Literal(
-            bAlign ? rcName.Right() - 7 * fUnit : rcName.fX + 7 * fUnit,
-            rcArea.Cy() - fUnit,
-            oRow.sLabel,
-            CColor::Alpha(clrInk, fRowAlpha),
-            fTypeSize,
-            bAlign ? 1.f : 0.f,
-            nullptr,
-            rcName.fWidth - 13 * fUnit);
+        oItems.Literal(bAlign ? rcName.Right() - 7 * fUnit : rcName.fX + 7 * fUnit, rcArea.Cy() - fUnit, oRow.sLabel, CColor::Alpha(clrInk, fRowAlpha), fTypeSize, bAlign ? 1.f : 0.f, nullptr, rcName.fWidth - 13 * fUnit);
 
         if (oRow.bPresent && oItems.Click(rcArea, 1))
         {

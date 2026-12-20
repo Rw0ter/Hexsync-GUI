@@ -100,8 +100,7 @@ class CPlayerEditor
         return {fX - fRadius, fY - fRadius, fRadius * 2, fRadius * 2};
     }
 
-    static void LayoutEdge(
-        SBox rcFrame, bool bLarge, int iEdge, const vector<SPreviewTag *> &vBars, const vector<SPreviewTag *> &vLabels)
+    static void LayoutEdge(SBox rcFrame, bool bLarge, int iEdge, const vector<SPreviewTag *> &vBars, const vector<SPreviewTag *> &vLabels)
     {
         bool bVertical = !(iEdge % 2);
         float fMargin = vBars.empty() && (iEdge == 1 || iEdge == 2) ? 1.f : 4.f;
@@ -216,10 +215,7 @@ class CPlayerEditor
         constexpr int arrDefaults[] = {1, 3, 10, 12, 22, 24, 25, 26, 28};
         bool bChecked = sPrefix == "2/0" ? std::ranges::find(arrDefaults, iIndex) != std::end(arrDefaults) : iIndex == 1;
 
-        return CControls::Mark()->Toggle(
-            vEspNames[iIndex],
-            bChecked,
-            {.sKey = sPrefix + "/ESP Items/" + EspGroup(iIndex) + "/" + vEspNames[iIndex]});
+        return CControls::Mark()->Toggle(vEspNames[iIndex], bChecked, {.sKey = sPrefix + "/ESP Items/" + EspGroup(iIndex) + "/" + vEspNames[iIndex]});
     }
 
     static Color EspColor(int iIndex, const string &sKey)
@@ -299,33 +295,19 @@ class CPlayerEditor
 
         if (IsBar(iId))
         {
-            vRows = pUi->Rows(
-                oField,
-                pUi->Combo("Mode", "Default|Static|Gradient", iId == 3 ? 0 : 1),
-                pUi->Toggle("Background", true),
-                pUi->Toggle("Shadow", {.iColor = 0x282830}));
+            vRows = pUi->Rows(oField, pUi->Combo("Mode", "Default|Static|Gradient", iId == 3 ? 0 : 1), pUi->Toggle("Background", true), pUi->Toggle("Shadow", {.iColor = 0x282830}));
 
             if (iId != 23)
                 vRows.push_back(pUi->Combo("Format", "Hidden|Absolute|Percentage", 1));
 
             if (iId == 3)
-                vRows.push_back(
-                    pUi->MultiCombo("Expected Damage", "He Grenades|Bombs|Molotovs|Infernos", 15, {.iColor = 0xff4664}));
+                vRows.push_back(pUi->MultiCombo("Expected Damage", "He Grenades|Bombs|Molotovs|Infernos", 15, {.iColor = 0xff4664}));
 
             oPanel.rcBounds.fHeight = iId == 3 ? 669.f : iId == 23 ? 581.f : 630.f;
         }
         else if (iId == 22)
         {
-            vRows = pUi->Rows(
-                oField,
-                pUi->Toggle("Inverted"),
-                pUi->MultiCombo("Selection", "Weapon|Grenades", 1),
-                pUi->Combo("First Row", "Weapon|Grenades"),
-                pUi->MultiCombo("Dimming", "On Deploy|On Reload|On Empty Clip", 6),
-                pUi->Toggle("Ammo Clip Rect"),
-                pUi->Toggle("Show Numbers on Low Ammo"),
-                pUi->Toggle("Show All Grenades"),
-                pUi->Swatch("Pin Pulled", CColor::Rgb(0xff3250, 210)));
+            vRows = pUi->Rows(oField, pUi->Toggle("Inverted"), pUi->MultiCombo("Selection", "Weapon|Grenades", 1), pUi->Combo("First Row", "Weapon|Grenades"), pUi->MultiCombo("Dimming", "On Deploy|On Reload|On Empty Clip", 6), pUi->Toggle("Ammo Clip Rect"), pUi->Toggle("Show Numbers on Low Ammo"), pUi->Toggle("Show All Grenades"), pUi->Swatch("Pin Pulled", CColor::Rgb(0xff3250, 210)));
             oPanel.rcBounds.fHeight = 780;
         }
         else if (iId == 26)
@@ -422,18 +404,8 @@ void CMenu::EspPane(SPopup &oPopup)
         if (oGroup.iFirst == 27 && oPopup.sKey == "2/1")
             break;
 
-        oItems.Panel(
-            {rcBounds.fX + 8, rcBounds.fY + oGroup.fY, 353, oGroup.fStoredHeight},
-            14,
-            CColor::Themed(CColor::Rgb(0x05070e, 67), CColor::Rgb(0x121c40, 8)));
-        oItems.Text(
-            rcBounds.fX + 22,
-            rcBounds.fY + oGroup.fY + 21,
-            CPlayerEditor::EspGroup(oGroup.iFirst),
-            CTheme::clrInk,
-            20,
-            0,
-            pBold);
+        oItems.Panel({rcBounds.fX + 8, rcBounds.fY + oGroup.fY, 353, oGroup.fStoredHeight}, 14, CColor::Themed(CColor::Rgb(0x05070e, 67), CColor::Rgb(0x121c40, 8)));
+        oItems.Text(rcBounds.fX + 22, rcBounds.fY + oGroup.fY + 21, CPlayerEditor::EspGroup(oGroup.iFirst), CTheme::clrInk, 20, 0, pBold);
 
         auto fnChipWidth = [&](int iIndex)
         {
@@ -459,35 +431,16 @@ void CMenu::EspPane(SPopup &oPopup)
 
                 mFields[oItem.sKey] = oItem;
 
-                SBox rcChip{
-                    fChipX,
-                    rcBounds.fY + oGroup.fY + 42 + (iRow - oGroup.iFirst) / 3 * 42,
-                    fnChipWidth(iIndex) * fChipScale,
-                    34
-                };
+                SBox rcChip{fChipX, rcBounds.fY + oGroup.fY + 42 + (iRow - oGroup.iFirst) / 3 * 42, fnChipWidth(iIndex) * fChipScale, 34};
 
                 bool bSelected = oItems.Value(oItem) != 0;
                 float fSelection = oItems.Animate("esp/" + oItem.sKey, float(bSelected), 24, float(bSelected));
                 const bool bHover = oItems.Hover(rcChip);
                 float fHover = oItems.Animate("chip/" + oItem.sKey, float(bHover), 20);
 
-                oItems.Fill(
-                    rcChip,
-                    CColor::Alpha(
-                        CColor::Themed(CColor::Rgb(0xffffff), CColor::Rgb(0x243684)),
-                        .015f + fSelection * .041f + fHover * .062f),
-                    7);
-                oItems.Border(
-                    rcChip,
-                    7,
-                    CColor::Mix(CColor::Alpha(CTheme::clrMuted, .13f), CColor::Alpha(CTheme::clrAccent, .50f), fSelection));
-                oItems.Text(
-                    rcChip.Mid(),
-                    rcChip.Cy(),
-                    oItem.sLabel,
-                    CColor::Mix(CTheme::clrInk, CTheme::clrWhite, fSelection),
-                    21 * fChipScale,
-                    .5f);
+                oItems.Fill(rcChip, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff), CColor::Rgb(0x243684)), .015f + fSelection * .041f + fHover * .062f), 7);
+                oItems.Border(rcChip, 7, CColor::Mix(CColor::Alpha(CTheme::clrMuted, .13f), CColor::Alpha(CTheme::clrAccent, .50f), fSelection));
+                oItems.Text(rcChip.Mid(), rcChip.Cy(), oItem.sLabel, CColor::Mix(CTheme::clrInk, CTheme::clrWhite, fSelection), 21 * fChipScale, .5f);
 
                 if (bHover)
                 {
@@ -530,15 +483,7 @@ void CMenu::PlayerView(bool bLarge)
             oItems.Icon(fButtonX, 98, iIndex ? 0xf503 : 0xf007, CColor::Mix(CTheme::clrMuted, CTheme::clrAccent, fSelection), 16);
 
             if (fSelection > .03f)
-                oItems.Text(
-                    fButtonX + (iIndex ? 21 : 19),
-                    98,
-                    pszName,
-                    CColor::Alpha(CTheme::clrAccent, fSelection),
-                    21.5f,
-                    0,
-                    pBold,
-                    (iIndex ? 105 : 85) * fSelection);
+                oItems.Text(fButtonX + (iIndex ? 21 : 19), 98, pszName, CColor::Alpha(CTheme::clrAccent, fSelection), 21.5f, 0, pBold, (iIndex ? 105 : 85) * fSelection);
 
             if (oItems.Click(rcButton) && iSide != iIndex)
             {
@@ -758,11 +703,7 @@ void CMenu::PlayerView(bool bLarge)
             if (fMarkerOpacity < .01f)
                 continue;
 
-            oItems.Dot(
-                vHead.x,
-                vHead.y,
-                6 * oTag.fSize,
-                CColor::Alpha(Effective(oTag.oItem.sKey + "/Color1", CColor::Rgb(0xff3250, 210)), fMarkerOpacity));
+            oItems.Dot(vHead.x, vHead.y, 6 * oTag.fSize, CColor::Alpha(Effective(oTag.oItem.sKey + "/Color1", CColor::Rgb(0xff3250, 210)), fMarkerOpacity));
 
             for (int iLandmark : {5, 1})
             {
@@ -793,12 +734,7 @@ void CMenu::PlayerView(bool bLarge)
         {
             const bool bVertical = !(oTag.iEdge % 2);
 
-            SBox rcRail{
-                oTag.iEdge == 2 ? rcFrame.Right() : rcFrame.fX,
-                oTag.iEdge == 3 ? rcFrame.Bottom() : rcFrame.fY,
-                bVertical ? 2.f : rcFrame.fWidth,
-                bVertical ? rcFrame.fHeight : 2.f
-            };
+            SBox rcRail{oTag.iEdge == 2 ? rcFrame.Right() : rcFrame.fX, oTag.iEdge == 3 ? rcFrame.Bottom() : rcFrame.fY, bVertical ? 2.f : rcFrame.fWidth, bVertical ? rcFrame.fHeight : 2.f};
 
             oItems.Fill(rcRail, CColor::Alpha(CTheme::clrAccent, .46f * fLift));
 
@@ -990,10 +926,7 @@ void CMenu::PlayerView(bool bLarge)
                 else if (iDimmingMask & 1)
                     fOpacity = .65f + .25f * cosf(fTime * 2);
 
-                fnSymbol(
-                    "esp/awp",
-                    {rcBounds.fX, fCenterY - fSymbolWidth / 6.84f, fSymbolWidth, fSymbolWidth / 3.42f},
-                    CColor::Alpha(oTag.clrTint, fOpacity));
+                fnSymbol("esp/awp", {rcBounds.fX, fCenterY - fSymbolWidth / 6.84f, fSymbolWidth, fSymbolWidth / 3.42f}, CColor::Alpha(oTag.clrTint, fOpacity));
 
                 if (Effective(sKey + "/Ammo Clip Rect"))
                 {
@@ -1117,12 +1050,12 @@ void CMenu::PlayerView(bool bLarge)
         float fSize = rcBounds.fHeight * (iFont == 1 ? .82f : oTag.iId == 1 && !bCustom ? 1.32f : 1.f);
         bool bAvatar = oTag.iId == 1 && Effective(sKey + "/Draw Avatar");
 
-        bool bAscii = std::ranges::none_of(
-            sText,
-            [](unsigned char chByte)
-            {
-                return chByte >= 128;
-            });
+        const auto fnNonAscii = [](unsigned char chByte)
+        {
+            return chByte >= 128;
+        };
+
+        bool bAscii = std::ranges::none_of(sText, fnNonAscii);
 
         bool bMono = iFont == 2 && bAscii;
         float fSpace = bAvatar ? rcBounds.fHeight + 2 : 0;
@@ -1196,13 +1129,12 @@ void CMenu::PlayerView(bool bLarge)
             auto &vPeers = bBar ? vBars : vLabels;
             auto itFrom = std::ranges::find(vPeers, pDrag);
 
-            auto itTo = std::ranges::min_element(
-                vPeers,
-                {},
-                [&](CPlayerEditor::SPreviewTag *pItem)
-                {
-                    return CPlayerEditor::SlotDistance(pItem->rcBounds, iEdge, bBar, fX, fY);
-                });
+            const auto fnSlotDistance = [&](CPlayerEditor::SPreviewTag *pItem)
+            {
+                return CPlayerEditor::SlotDistance(pItem->rcBounds, iEdge, bBar, fX, fY);
+            };
+
+            auto itTo = std::ranges::min_element(vPeers, {}, fnSlotDistance);
 
             const bool bChanged = itFrom != itTo || iEdge != iSourceEdge;
 
@@ -1276,11 +1208,7 @@ void CMenu::PlayerView(bool bLarge)
             {
                 auto vFrom = fnPoint(iFirst), vTo = fnPoint(iLast);
 
-                pDraw->AddLine(
-                    oItems.Pos(vFrom.x, vFrom.y),
-                    oItems.Pos(vTo.x, vTo.y),
-                    CColor::Alpha(CTheme::clrAccent, .33f * fGlow * fAlpha),
-                    (1.3f * oTag.fSize + 2) * fScale);
+                pDraw->AddLine(oItems.Pos(vFrom.x, vFrom.y), oItems.Pos(vTo.x, vTo.y), CColor::Alpha(CTheme::clrAccent, .33f * fGlow * fAlpha), (1.3f * oTag.fSize + 2) * fScale);
             }
         }
         else if (fGlow > .01f && &oTag != pDrag)
@@ -1371,13 +1299,7 @@ void CMenu::PlayerView(bool bLarge)
 
             bool bFocusCaption = std::exchange(oItems.bNumberFocus, false);
 
-            oItems.Input(
-                rcField,
-                oItems.sNumberKey,
-                oItems.sNumber,
-                CPlayerEditor::EspText(itItem->iId),
-                bFocusCaption,
-                ImGuiInputTextFlags_AutoSelectAll);
+            oItems.Input(rcField, oItems.sNumberKey, oItems.sNumber, CPlayerEditor::EspText(itItem->iId), bFocusCaption, ImGuiInputTextFlags_AutoSelectAll);
 
             bool bCancel = ImGui::IsKeyPressed(ImGuiKey_Escape);
 

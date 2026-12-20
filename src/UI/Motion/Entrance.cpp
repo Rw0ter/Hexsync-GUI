@@ -37,12 +37,7 @@ void CMenu::DrawToastPlate(SBox rcArea, const CEntrance::SFrame &oFrame)
     oPaint.fBorder = 8 * fUnit;
     oPaint.fOpacity = fAlpha;
 
-    pGraphics->Panel().Draw(
-        *pDraw,
-        oItems.Pos(rcArea.fX, rcArea.fY),
-        oItems.Pos(rcArea.Right(), rcArea.Bottom()),
-        pGraphics->Backdrop().Hud(),
-        oPaint);
+    pGraphics->Panel().Draw(*pDraw, oItems.Pos(rcArea.fX, rcArea.fY), oItems.Pos(rcArea.Right(), rcArea.Bottom()), pGraphics->Backdrop().Hud(), oPaint);
 }
 
 void CMenu::DrawEntrance()
@@ -75,18 +70,6 @@ void CMenu::DrawEntrance()
     const bool bCompact = oFrame.Compact();
 
     oItems.Text(107.4f, 27, "hexsync", CColor::Rgb(0xc9cbcf), 23, 0, pBold);
-    oItems.Text(
-        107.4f,
-        bCompact ? 52.f : 53.f,
-        oFrame.iStep == 10 ? "Initialization complete" : "Initialization in progress",
-        CColor::Rgb(0x888991),
-        22.1f);
-    oItems.Text(
-        bCompact ? 357.f : 358.f,
-        bCompact ? 26.f : 27.f,
-        to_string(oFrame.iStep) + " of 10",
-        CColor::Rgb(0x8d8e94),
-        22,
-        1,
-        pBold);
+    oItems.Text(107.4f, bCompact ? 52.f : 53.f, oFrame.iStep == 10 ? "Initialization complete" : "Initialization in progress", CColor::Rgb(0x888991), 22.1f);
+    oItems.Text(bCompact ? 357.f : 358.f, bCompact ? 26.f : 27.f, to_string(oFrame.iStep) + " of 10", CColor::Rgb(0x8d8e94), 22, 1, pBold);
 }

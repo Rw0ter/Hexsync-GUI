@@ -211,7 +211,7 @@ void CMenu::Submenu(SSetting oField, SBox rcArea)
 
 int CMenu::WatermarkLayoutMask()
 {
-    constexpr int iMask = []
+    constexpr auto fnBuildMask = []
     {
         int iBits = 0;
 
@@ -219,7 +219,9 @@ int CMenu::WatermarkLayoutMask()
             iBits |= 1 << oEntry.second;
 
         return iBits;
-    }();
+    };
+
+    constexpr int iMask = fnBuildMask();
 
     return Effective("3//MISCELLANEOUS/Windows/Watermark/Items", CMenuDefaults::iWatermarkDefault) & iMask;
 }
@@ -263,33 +265,33 @@ void CMenu::UpdateOptionsPane(SPopup &oPopup)
     }
 
     oPopup.iIndex = iMode + 1;
-    std::erase_if(
-        oPopup.vRows,
-        [&](const SSetting &oRow)
-        {
-            if (oRow.sKey == oPopup.sReveal || (oRow.iColor && oRow.sKey + ".rgb" == oPopup.sReveal))
-                return false;
+    const auto fnHideRow = [&](const SSetting &oRow)
+    {
+        if (oRow.sKey == oPopup.sReveal || (oRow.iColor && oRow.sKey + ".rgb" == oPopup.sReveal))
+            return false;
 
-            if (bGrenades)
-                return iMode && oRow.sLabel == "Colorize Smoke";
+        if (bGrenades)
+            return iMode && oRow.sLabel == "Colorize Smoke";
 
-            if (bWatermark)
-                return !WatermarkRowVisible(oRow, iMode);
+        if (bWatermark)
+            return !WatermarkRowVisible(oRow, iMode);
 
-            if (!bExposure)
-                return oRow.sLabel == (iMode ? "Focus Distance" : "Focus Speed");
+        if (!bExposure)
+            return oRow.sLabel == (iMode ? "Focus Distance" : "Focus Speed");
 
-            if (oRow.sLabel == "Adaptation")
-                return false;
+        if (oRow.sLabel == "Adaptation")
+            return false;
 
-            if (oRow.sLabel == "Compensation")
-                return iMode == 2;
+        if (oRow.sLabel == "Compensation")
+            return iMode == 2;
 
-            if (oRow.sLabel == "Fixed Exposure")
-                return iMode != 2;
+        if (oRow.sLabel == "Fixed Exposure")
+            return iMode != 2;
 
-            return iMode != 1;
-        });
+        return iMode != 1;
+    };
+
+    std::erase_if(oPopup.vRows, fnHideRow);
 
     const float fHeight = bGrenades    ? CMenuLayout::GrenadeHeight(oPopup.vRows.size())
                           : bWatermark ? CMenuLayout::COptionGroups(oPopup.oValue, oPopup.vRows).Height()
@@ -320,7 +322,7 @@ bool CPageCatalog::SubmenuDisabled(CItems &oItems, const SSetting &oField)
         int iRequired;
     };
 
-    static const auto mDependencies = []
+    const auto fnBuildDependencies = []
     {
         std::map<string, SDependency, std::less<>> mResult;
 
@@ -361,7 +363,9 @@ bool CPageCatalog::SubmenuDisabled(CItems &oItems, const SSetting &oField)
         }
 
         return mResult;
-    }();
+    };
+
+    static const auto mDependencies = fnBuildDependencies();
 
     auto itFound = mDependencies.find(sKey);
 
@@ -396,14 +400,7 @@ void CMenu::PaneRows(SPopup &oPopup)
         const CScopedValue oTextFlags(pDraw->Flags, pDraw->Flags | ImDrawListFlags_TextNoPixelSnap);
         const bool bBuiltIn = oPopup.sTitle == "Hit Sound" && oPopup.iIndex == 2;
 
-        pItems->Text(
-            SCardRows::Snap(rcBounds.fX) + 17.70f,
-            SCardRows::Snap(rcBounds.fY + 24.5f) - .145f,
-            bBuiltIn ? "Built-in Sounds" : oPopup.sTitle,
-            CTheme::clrWhite,
-            pMedium ? 23.83f : 23.f,
-            0,
-            pMedium ? pMedium : pBold);
+        pItems->Text(SCardRows::Snap(rcBounds.fX) + 17.70f, SCardRows::Snap(rcBounds.fY + 24.5f) - .145f, bBuiltIn ? "Built-in Sounds" : oPopup.sTitle, CTheme::clrWhite, pMedium ? 23.83f : 23.f, 0, pMedium ? pMedium : pBold);
     }
 
     if (oPopup.sTitle == "Hit Sound")
@@ -416,12 +413,7 @@ void CMenu::PaneRows(SPopup &oPopup)
     const bool bSnug = oPopup.sKey.starts_with("3//VIEW/") || oPopup.sTitle == "Hit Marker";
     const bool bShared = oPopup.sTitle == "Use Shared Settings";
 
-    const CMenuLayout::COptionGroups oGroups(
-        oPopup.oValue,
-        oPopup.vRows,
-        bSnug                                          ? 8.f
-        : bShared || oPopup.sTitle == "Bullet Impacts" ? 8.75f
-                                                       : 8.5f);
+    const CMenuLayout::COptionGroups oGroups(oPopup.oValue, oPopup.vRows, bSnug                                          ? 8.f : bShared || oPopup.sTitle == "Bullet Impacts" ? 8.75f : 8.5f);
 
     const float fPadding = bWatermark || bShared ? 10.f : 9.f;
     SBox rcView{rcBounds.fX + fPadding, rcBounds.fY + 48, rcBounds.fWidth - 2 * fPadding, std::max(1.f, rcBounds.fHeight - 56)};
@@ -477,8 +469,7 @@ void CMenu::PaneRows(SPopup &oPopup)
                 if (oGroups.DividerBefore(iRow))
                     pItems->Rule(rcView.fX + 12, fRowTop - CMenuLayout::fDividerSpace * .5f, rcView.fWidth - 24);
 
-                CPageCatalog::Mark()
-                    ->DrawSubmenuRow(*pItems, {rcView.fX, fRowTop, fRowWidth, 40}, oPopup.vRows[iRow], bInput, fAlpha);
+                CPageCatalog::Mark() ->DrawSubmenuRow(*pItems, {rcView.fX, fRowTop, fRowWidth, 40}, oPopup.vRows[iRow], bInput, fAlpha);
             }
         }
 
@@ -494,15 +485,11 @@ void CMenu::PaneRows(SPopup &oPopup)
             float fRowY = rcBounds.fY + arrSectionY[iRow / 4];
 
             if (iRow % 4 == 0)
-                pItems->Border(
-                    {rcBounds.fX + 9, fRowY, rcBounds.fWidth - 18, iRow + 4 <= int(oPopup.vRows.size()) ? 174.f : 96.f},
-                    18,
-                    clrOutline);
+                pItems->Border({rcBounds.fX + 9, fRowY, rcBounds.fWidth - 18, iRow + 4 <= int(oPopup.vRows.size()) ? 174.f : 96.f}, 18, clrOutline);
 
             float fTop = fRowY + 8.5f + 39.5f * (iRow % 4);
 
-            CPageCatalog::Mark()
-                ->DrawSubmenuRow(*pItems, {rcBounds.fX + 9, fTop, rcBounds.fWidth - 18, 40}, oPopup.vRows[iRow], bInput, fAlpha);
+            CPageCatalog::Mark() ->DrawSubmenuRow(*pItems, {rcBounds.fX + 9, fTop, rcBounds.fWidth - 18, 40}, oPopup.vRows[iRow], bInput, fAlpha);
         }
 
         return;
@@ -576,13 +563,7 @@ void CMenu::PaneRows(SPopup &oPopup)
         pItems->Border({rcBounds.fX + fInset, rcBounds.fY + 49, rcBounds.fWidth - 2 * fInset, fFirstPanelHeight}, 18, clrOutline);
 
         if (iSplit)
-            pItems->Border(
-                {rcBounds.fX + fInset,
-                    rcBounds.fY + 59 + fFirstPanelHeight,
-                    rcBounds.fWidth - 2 * fInset,
-                    rcBounds.fHeight - 68 - fFirstPanelHeight},
-                18,
-                clrOutline);
+            pItems->Border({rcBounds.fX + fInset, rcBounds.fY + 59 + fFirstPanelHeight, rcBounds.fWidth - 2 * fInset, rcBounds.fHeight - 68 - fFirstPanelHeight}, 18, clrOutline);
 
         float fTop = rcBounds.fY + 57.5f;
 
@@ -616,10 +597,7 @@ void CMenu::PaneRows(SPopup &oPopup)
 
             const int iEnd = nPart < vBreaks.size() ? vBreaks[nPart] : iCount;
 
-            pItems->Border(
-                {rcBounds.fX + 9, fRowY, rcBounds.fWidth - (bWeapon ? 17 : 18), 40.f * (iEnd - iRow) + 14},
-                16,
-                clrOutline);
+            pItems->Border({rcBounds.fX + 9, fRowY, rcBounds.fWidth - (bWeapon ? 17 : 18), 40.f * (iEnd - iRow) + 14}, 16, clrOutline);
             fRowY += 7;
         }
 

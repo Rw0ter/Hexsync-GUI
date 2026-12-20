@@ -6,12 +6,12 @@
 
 float CMenu::ConfigHeight(const SPopup &oPopup) const
 {
-    auto iCount = std::ranges::count_if(
-        pConfig->mPresets,
-        [&](auto &oEntry)
-        {
-            return CText::Matches(oEntry.first, oPopup.sFilter);
-        });
+    const auto fnMatchesFilter = [&](auto &oEntry)
+    {
+        return CText::Matches(oEntry.first, oPopup.sFilter);
+    };
+
+    auto iCount = std::ranges::count_if(pConfig->mPresets, fnMatchesFilter);
 
     return 95.f + fPresetPitch * clamp(int(iCount), 1, 9);
 }
@@ -99,13 +99,7 @@ void CMenu::PresetPane(SPopup &oPopup)
 
     if (oPopup.eType == Presets)
     {
-        auto fnTool = [&](float fPositionX,
-                          float fPositionY,
-                          int iGlyph,
-                          const string &sInputHint,
-                          Color clrColor,
-                          const string &sId,
-                          bool bEnabled = true)
+        auto fnTool = [&](float fPositionX, float fPositionY, int iGlyph, const string &sInputHint, Color clrColor, const string &sId, bool bEnabled = true)
         {
             SBox rcHit{fPositionX - 15, fPositionY - 15, 30, 30};
             bool bHover = pControls->Hover(rcHit);
@@ -118,10 +112,7 @@ void CMenu::PresetPane(SPopup &oPopup)
 
             float fProgress = pControls->Animate("preset/" + sId, float(bHover && bEnabled), 21);
 
-            pControls->Fill(
-                rcHit,
-                CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 19), CColor::Rgb(0x11378a, 19)), fProgress),
-                8);
+            pControls->Fill(rcHit, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 19), CColor::Rgb(0x11378a, 19)), fProgress), 8);
 
             auto clrTint = CColor::Mix(clrColor, CTheme::clrWhite, .6f * fProgress);
 
@@ -158,22 +149,13 @@ void CMenu::PresetPane(SPopup &oPopup)
         float fTop = rcBounds.fY + 22, fRight = rcBounds.Right();
         auto clrNormal = CColor::Themed(CColor::Rgb(0xaeafb2), CColor::Rgb(0x28282a));
 
-        pControls->Fill(
-            {rcBounds.fX + 8, rcBounds.fY + 7, 110, 30},
-            CColor::Themed(CColor::Rgb(0xffffff, 14), CColor::Rgb(0x11378a, 14)),
-            9);
+        pControls->Fill({rcBounds.fX + 8, rcBounds.fY + 7, 110, 30}, CColor::Themed(CColor::Rgb(0xffffff, 14), CColor::Rgb(0x11378a, 14)), 9);
         pControls->Icon(rcBounds.fX + 25, fTop + .5f, 0xf0c2, CTheme::clrAccent, 16.5f);
         pControls->Text(rcBounds.fX + 44, fTop + 1, "PRESETS", CTheme::clrAccent, 22.5f);
 
         const bool bReset = pControls->Click({rcBounds.fX + 8, rcBounds.fY + 7, 110, 30});
 
-        if (fnTool(
-                fRight - 82,
-                fTop + 1,
-                0xf093,
-                "Automatic Save",
-                oConfig.AutoSave() ? CColor::Alpha(CTheme::clrAccent, .75f) : CTheme::clrMuted,
-                "autosave"))
+        if (fnTool(fRight - 82, fTop + 1, 0xf093, "Automatic Save", oConfig.AutoSave() ? CColor::Alpha(CTheme::clrAccent, .75f) : CTheme::clrMuted, "autosave"))
         {
             oConfig.AutoSave(!oConfig.AutoSave());
 
@@ -184,14 +166,7 @@ void CMenu::PresetPane(SPopup &oPopup)
         auto vDeleted = oConfig.Removed();
         bool bAvailable = !vDeleted.empty();
 
-        if (fnTool(
-                fRight - 54,
-                fTop + 1,
-                0xf1f8,
-                "Recently deleted",
-                bAvailable ? CTheme::clrInk : CColor::Alpha(CTheme::clrDim, .8f),
-                "trash",
-                bAvailable))
+        if (fnTool(fRight - 54, fTop + 1, 0xf1f8, "Recently deleted", bAvailable ? CTheme::clrInk : CColor::Alpha(CTheme::clrDim, .8f), "trash", bAvailable))
             Open({Action, {fX, fY, 245, 15 + 39.f * std::min(8, int(vDeleted.size()))}, {}, "Trash"});
 
         pControls->Dot(fRight - 48, fTop + 4, 6, CColor::Themed(CColor::Rgb(0x10121a), CColor::Rgb(0xe6e6ed)));
@@ -205,10 +180,7 @@ void CMenu::PresetPane(SPopup &oPopup)
         auto clrTint = CColor::Themed(CColor::Rgb(0x191b28, 200), CColor::Rgb(0xcfcfd1, 175));
         float fFocus = pControls->Animate("preset-search", pControls->Hover(rcSearch) ? 1.f : 0.f, 22);
 
-        pControls->Panel(
-            rcSearch,
-            7,
-            CColor::Mix(clrTint, CColor::Themed(CColor::Rgb(0x20212c), CColor::Rgb(0xe7e8ee)), .8f * fFocus));
+        pControls->Panel(rcSearch, 7, CColor::Mix(clrTint, CColor::Themed(CColor::Rgb(0x20212c), CColor::Rgb(0xe7e8ee)), .8f * fFocus));
         pControls->Icon(rcSearch.fX + 15, rcSearch.Cy(), 0xf002, CTheme::clrDim);
 
         if (pControls->Input({rcSearch.fX + 24, rcSearch.fY, rcSearch.fWidth - 48, 30}, "preset-filter", oPopup.sFilter))
@@ -249,21 +221,22 @@ void CMenu::PresetPane(SPopup &oPopup)
                 return std::tolower(chValue);
             };
 
-            std::ranges::stable_sort(
-                vNames,
-                [fnLower](const string &sLeft, const string &sRight)
-                {
-                    return std::ranges::lexicographical_compare(sLeft, sRight, {}, fnLower, fnLower);
-                });
+            const auto fnNameLess = [fnLower](const string &sLeft, const string &sRight)
+            {
+                return std::ranges::lexicographical_compare(sLeft, sRight, {}, fnLower, fnLower);
+            };
+
+            std::ranges::stable_sort(vNames, fnNameLess);
         }
         else
-            std::ranges::stable_sort(
-                vNames,
-                std::greater<>{},
-                [&](auto &oName)
-                {
-                    return oConfig.PresetOrder(oName, iCurrentSort == 1);
-                });
+        {
+            const auto fnSortKey = [&](auto &oName)
+            {
+                return oConfig.PresetOrder(oName, iCurrentSort == 1);
+            };
+
+            std::ranges::stable_sort(vNames, std::greater<>{}, fnSortKey);
+        }
 
         SBox rcView{rcBounds.fX + 5, rcBounds.fY + 92, rcBounds.fWidth - 12, rcBounds.fHeight - 95};
         float fCurrentY = rcView.fY + 2 - pControls->Scroller("presets", rcView, fPresetPitch * vNames.size());
@@ -272,10 +245,7 @@ void CMenu::PresetPane(SPopup &oPopup)
             pControls->Text(rcView.Mid(), rcView.Cy(), "No results", CTheme::clrMuted, 21, .5f);
 
         if (!vNames.empty() && vNames.size() <= 9)
-            pControls->Fill(
-                {fRight - 14, rcView.fY + 14, 6, rcView.fHeight - 35},
-                CColor::Themed(CColor::Rgb(0x31313a), CColor::Rgb(0xc0c1ca)),
-                3);
+            pControls->Fill({fRight - 14, rcView.fY + 14, 6, rcView.fHeight - 35}, CColor::Themed(CColor::Rgb(0x31313a), CColor::Rgb(0xc0c1ca)), 3);
 
         pControls->Clip(rcView);
 
@@ -295,63 +265,24 @@ void CMenu::PresetPane(SPopup &oPopup)
             float fProgress = pControls->Animate("preset-hover/" + sName, float(pControls->Hover(rcRow) || bActions), 23);
             float fSelected = pControls->Animate("preset-select/" + sName, float(bCurrent), 19, float(bCurrent));
 
-            pControls->Fill(
-                rcRow,
-                CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 6), CColor::Rgb(0x162048, 6)), std::max(fSelected, fProgress)),
-                10);
-            pControls->Border(
-                rcRow,
-                10,
-                CColor::Mix(CColor::Alpha(CTheme::clrLine, 1 + 2 * fProgress), CColor::Alpha(CTheme::clrAccent, .50f), fSelected));
+            pControls->Fill(rcRow, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 6), CColor::Rgb(0x162048, 6)), std::max(fSelected, fProgress)), 10);
+            pControls->Border(rcRow, 10, CColor::Mix(CColor::Alpha(CTheme::clrLine, 1 + 2 * fProgress), CColor::Alpha(CTheme::clrAccent, .50f), fSelected));
 
             Color clrColor = CColor::Mix(CTheme::clrMuted, CTheme::clrInk, std::max(fSelected, fProgress));
-            SBox rcLabel{rcRow.fX + 7, rcRow.fY + 6, rcRow.fWidth - 83, 34};
-            bool bStart = oPopup.sKey.empty() && pControls->Click(rcLabel);
-
-            if (bStart)
-                oPopup.oValue.sLabel = oPopup.sKey = sName;
-
-            if (oPopup.sKey == sName && bInput)
-            {
-                bool bSubmit = pControls->Input(
-                    rcLabel,
-                    "rename/" + sName,
-                    oPopup.oValue.sLabel,
-                    "Name",
-                    bStart,
-                    ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue);
-
-                bool bCancel = ImGui::IsKeyPressed(ImGuiKey_Escape, false);
-
-                if (!bStart && (bCancel || bSubmit || ImGui::IsItemDeactivated()))
-                {
-                    FinishRename(oPopup, bCancel);
-                    bUsed = true;
-                }
-            }
-            else
-                pControls->Literal(
-                    rcRow.fX + 15,
-                    rcRow.Cy() - .5f,
-                    sName,
-                    CColor::Mix(clrNormal, CTheme::clrWhite, std::max(fSelected, fProgress)),
-                    22.5f,
-                    0,
-                    nullptr,
-                    rcLabel.fWidth - 12);
+            const auto clrName = CColor::Mix(clrNormal, CTheme::clrWhite, std::max(fSelected, fProgress));
+            const bool bOnName = pControls->PresetName(rcRow, oPopup, sName, clrName);
 
             if (fnTool(rcRow.Right() - 53, rcRow.Cy() + 2, 0xf141, "Preset actions", clrColor, "actions/" + sName))
                 Open({Action, {fX, fY, 160, 142}, {}, "Preset", sName});
 
-            if (fnTool(
-                    rcRow.Right() - 23,
-                    rcRow.Cy() + 2,
-                    bCurrent ? 0xf0c7 : 0xf0ed,
-                    bCurrent ? "Save" : "Load",
-                    clrColor,
-                    "load/" + sName))
+            const bool bIcon = fnTool(rcRow.Right() - 23, rcRow.Cy() + 2, bCurrent ? 0xf0c7 : 0xf0ed, bCurrent ? "Save" : "Load", clrColor, "load/" + sName);
+            const bool bLoadRow = !bOnName && pControls->Click(rcRow);
+
+            if (bIcon || bLoadRow)
             {
-                if (bCurrent)
+                FinishRename(oPopup, false);
+
+                if (bCurrent && bIcon)
                 {
                     oConfig.Save(sName);
                     oConfig.Flush();
@@ -490,13 +421,7 @@ void CMenu::PresetPane(SPopup &oPopup)
             SBox rcRow{rcBounds.fX + 6, rcBounds.fY + 6 + iIndex * 37.f, rcBounds.fWidth - 12, 36};
             int iIcon = oConfig.EditNumber("maps", 1) & (1 << iIndex) ? 0xf00c : 0xf067;
 
-            if (!pControls->Button(
-                    rcRow,
-                    "map" + vNames[iIndex],
-                    vNames[iIndex],
-                    iIcon,
-                    CTheme::clrInk,
-                    oConfig.EditNumber("map") == iIndex))
+            if (!pControls->Button(rcRow, "map" + vNames[iIndex], vNames[iIndex], iIcon, CTheme::clrInk, oConfig.EditNumber("map") == iIndex))
                 continue;
 
             oConfig.EditNumber("map") = iIndex;
@@ -510,30 +435,20 @@ void CMenu::PresetPane(SPopup &oPopup)
 
         auto fnReset = [&]
         {
-            std::erase_if(
-                oConfig.mNumbers,
-                [&](auto &oEntry)
-                {
-                    return oEntry.first.starts_with(sPrefix);
-                });
-            std::erase_if(
-                oConfig.mText,
-                [&](auto &oEntry)
-                {
-                    return oEntry.first.starts_with(sPrefix);
-                });
+            const auto fnMatchesPrefix = [&](auto &oEntry)
+            {
+                return oEntry.first.starts_with(sPrefix);
+            };
+
+            std::erase_if(oConfig.mNumbers, fnMatchesPrefix);
+            std::erase_if(oConfig.mText, fnMatchesPrefix);
         };
 
         int iRow = 0;
 
         auto fnItem = [&](string sLabel, int iIcon)
         {
-            return pControls->Button(
-                {rcBounds.fX + 7, rcBounds.fY + 8 + iRow++ * 39, rcBounds.fWidth - 14, 39},
-                "map/" + sLabel,
-                sLabel,
-                iIcon,
-                sLabel == "Delete" ? CTheme::clrRed : CTheme::clrInk);
+            return pControls->Button({rcBounds.fX + 7, rcBounds.fY + 8 + iRow++ * 39, rcBounds.fWidth - 14, 39}, "map/" + sLabel, sLabel, iIcon, sLabel == "Delete" ? CTheme::clrRed : CTheme::clrInk);
         };
 
         if (fnItem("Copy", 0xf0c5))

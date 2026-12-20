@@ -98,12 +98,12 @@ void CMenu::Discard(const string &sId)
 
     if (auto itEntry = mItemWinners.find(sKey); itEntry != mItemWinners.end())
     {
-        std::erase_if(
-            itEntry->second,
-            [&](const auto &oEntry)
-            {
-                return oEntry.second == sId;
-            });
+        const auto fnMatchesId = [&](const auto &oEntry)
+        {
+            return oEntry.second == sId;
+        };
+
+        std::erase_if(itEntry->second, fnMatchesId);
 
         if (itEntry->second.empty())
             mItemWinners.erase(itEntry);
@@ -115,18 +115,13 @@ void CMenu::Discard(const string &sId)
         mWinners.erase(sKey);
     }
 
-    std::erase_if(
-        oConfig.mNumbers,
-        [&](auto &oInputEntry)
-        {
-            return oInputEntry.first.starts_with(sId);
-        });
-    std::erase_if(
-        oConfig.mText,
-        [&](auto &oInputEntry)
-        {
-            return oInputEntry.first.starts_with(sId);
-        });
+    const auto fnMatchesBinding = [&](auto &oInputEntry)
+    {
+        return oInputEntry.first.starts_with(sId);
+    };
+
+    std::erase_if(oConfig.mNumbers, fnMatchesBinding);
+    std::erase_if(oConfig.mText, fnMatchesBinding);
 }
 
 void CMenu::UpdateHotkeys(bool bReadInput)
@@ -190,12 +185,12 @@ void CMenu::UpdateHotkeys(bool bReadInput)
     auto oBindings = HotkeyBindings();
     const auto vKeys = oBindings.Keys();
 
-    std::erase_if(
-        setWaitForRelease,
-        [](int iKey)
-        {
-            return !ImGui::IsKeyDown(ImGuiKey(iKey));
-        });
+    const auto fnReleased = [](int iKey)
+    {
+        return !ImGui::IsKeyDown(ImGuiKey(iKey));
+    };
+
+    std::erase_if(setWaitForRelease, fnReleased);
 
     auto fnRelevant = [&](const string &sTarget)
     {

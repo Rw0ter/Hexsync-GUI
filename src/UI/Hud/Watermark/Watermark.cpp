@@ -162,8 +162,7 @@ SBox CMenu::DrawWatermark(float fHudScale)
     };
 
     constexpr string_view sOrder = "0lk3m85674129abcdefghij";
-    static_assert(
-        std::size(arrCells) == sOrder.size() && std::ranges::is_permutation(sOrder, string_view(CMenuDefaults::szWatermarkOrder)));
+    static_assert(std::size(arrCells) == sOrder.size() && std::ranges::is_permutation(sOrder, string_view(CMenuDefaults::szWatermarkOrder)));
 
     // The three reference strips keep the gaps between readouts nearly constant.
     // The glyphs, monogram and portrait change size along with the type.
@@ -215,12 +214,12 @@ SBox CMenu::DrawWatermark(float fHudScale)
 
         if (!oField.sLabel.empty())
         {
-            const bool bExtended = oField.bShowArrow || std::ranges::any_of(
-                                                            oField.sLabel,
-                                                            [](unsigned char chValue)
-                                                            {
-                                                                return chValue >= 128;
-                                                            });
+            const auto fnNonAscii = [](unsigned char chValue)
+            {
+                return chValue >= 128;
+            };
+
+            const bool bExtended = oField.bShowArrow || std::ranges::any_of(oField.sLabel, fnNonAscii);
 
             const float fEm = nIndex == nUsername ? fNameSize : fSize;
             float fWidth = (bExtended ? pFont : pBold)->CalcTextSizeA(fEm * fScale, FLT_MAX, 0, oField.sLabel.c_str()).x / fScale;
@@ -258,8 +257,7 @@ SBox CMenu::DrawWatermark(float fHudScale)
     const float fOpacity = (clrBackground >> 24) / 255.f;
     const float fUnit = 1.25f * fHudScale;
 
-    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha * fOpacity}
-        .Plate(rcBox, 16 * fUnit, 9 * fUnit, (clrBackground & 0xffffff) | (128u << 24), CHudTitle::Shadow());
+    CHudPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha * fOpacity} .Plate(rcBox, 16 * fUnit, 9 * fUnit, (clrBackground & 0xffffff) | (128u << 24), CHudTitle::Shadow());
 
     if (bAvatar)
         Avatar(rcBox.Right() - (6 + fPortrait * .5f) * fHudScale, rcBox.Cy(), fPortrait * .5f * fHudScale);
@@ -284,10 +282,7 @@ SBox CMenu::DrawWatermark(float fHudScale)
         const float fCenterX = fCurrentX + oField.fSymbol * .5f * fHudScale;
 
         if (nIndex == 0)
-            oItems.Monogram(
-                fCenterX + oStyle.fMarkX * fHudScale,
-                fCenterY + oStyle.fMarkY * fHudScale,
-                fHudScale * oStyle.fMarkScale);
+            oItems.Monogram(fCenterX + oStyle.fMarkX * fHudScale, fCenterY + oStyle.fMarkY * fHudScale, fHudScale * oStyle.fMarkScale);
         else if (nIndex == 7)
         {
             const Color clrIdle = Effective(sBars, CColor::Rgb(0xb4b9d2)), clrMid = Effective(sBars + "1", CColor::Rgb(0xffd2be));
@@ -304,13 +299,7 @@ SBox CMenu::DrawWatermark(float fHudScale)
                 const Color clrColor =
                     fLoad <= .5f ? CColor::Mix(clrIdle, clrMid, fLoad * 2) : CColor::Mix(clrMid, clrBusy, fLoad * 2 - 1);
 
-                oItems.Fill(
-                    {fCurrentX + fCurrentPitch * iKey * fHudScale,
-                        fCenterY + (7 - fCurrentHeight) * fHudScale,
-                        fCurrentPitch * .66667f * fHudScale,
-                        fCurrentHeight * fHudScale},
-                    clrColor,
-                    .45f * fHudScale);
+                oItems.Fill({fCurrentX + fCurrentPitch * iKey * fHudScale, fCenterY + (7 - fCurrentHeight) * fHudScale, fCurrentPitch * .66667f * fHudScale, fCurrentHeight * fHudScale}, clrColor, .45f * fHudScale);
             }
         }
         else
@@ -324,14 +313,7 @@ SBox CMenu::DrawWatermark(float fHudScale)
             const float fOffset = nIndex == nUsername && nIndex == nLast && bAvatar && iDensity != 2 ? fHudScale : 0.f;
             const float fIconY = fCenterY + (nIndex == nUsername ? oStyle.fUserIconY * fHudScale : 0.f);
 
-            CWatermarkIcons::Draw(
-                pDraw,
-                oItems.Pos(fCenterX + fOffset, fIconY),
-                fScale * fHudScale * fGlyphScale,
-                CColor::Alpha(CColor::Mix(CTheme::clrAccent, clrTint, fWarning), fAlpha),
-                int(nIndex),
-                pIcons,
-                CWatermarkIcons::ESurface::Strip);
+            CWatermarkIcons::Draw(pDraw, oItems.Pos(fCenterX + fOffset, fIconY), fScale * fHudScale * fGlyphScale, CColor::Alpha(CColor::Mix(CTheme::clrAccent, clrTint, fWarning), fAlpha), int(nIndex), pIcons, CWatermarkIcons::ESurface::Strip);
 
             const float fLeft = fCurrentX + (oField.fSymbol + 6) * fHudScale + fOffset;
             const Color clrText = CColor::Mix(clrNormal, clrTint, fWarning);
@@ -340,14 +322,7 @@ SBox CMenu::DrawWatermark(float fHudScale)
             {
                 const CScopedValue oFlags(pDraw->Flags, pDraw->Flags | ImDrawListFlags_TextNoPixelSnap);
 
-                oItems.Literal(
-                    fLeft - .125f * fHudScale,
-                    fCenterY + oStyle.fNameY * fHudScale,
-                    oField.sLabel,
-                    clrText,
-                    fNameSize,
-                    0,
-                    pBold);
+                oItems.Literal(fLeft - .125f * fHudScale, fCenterY + oStyle.fNameY * fHudScale, oField.sLabel, clrText, fNameSize, 0, pBold);
             }
             else
                 oItems.Literal(fLeft, fCenterY, oField.sLabel, clrText, fSize, 0, oField.bShowArrow ? pFont : pBold);

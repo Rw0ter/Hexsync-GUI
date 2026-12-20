@@ -59,21 +59,13 @@ class CItems
     std::map<string, SPreviewMotion> mPreviews;
     std::map<string, CTween> mTweens;
     int iLastSweep = 0;
-    void ChoicePreview(
-        SBox rcArea,
-        const string &sKey,
-        const string &sText,
-        Color clrTint,
-        float fSize,
-        bool bHovered,
-        float fAlign = 0,
-        float fStretch = 1);
+    void ChoicePreview(SBox rcArea, const string &sKey, const string &sText, Color clrTint, float fSize, bool bHovered, float fAlign = 0, float fStretch = 1);
     void ScrollText(SBox rcArea, const string &sText, Color clrTint, float fSize, float fWidth, float fOffset, float fStretch = 1);
     void Describe(SBox rcAnchor, const SSetting &oSetting, bool bCompact);
     static int Minimum(const SSetting &oSetting);
     void DrawMark(ImVec2 vCenter, float fScale, bool bWatermark);
-    void DrawSettingIcon(
-        ImDrawList *pDraw, const SSetting &oField, float fLeft, float fCenterY, float fScale, float fAlpha, Color clrInk);
+    void DrawSettingIcon(ImDrawList *pDraw, const SSetting &oField, float fLeft, float fCenterY, float fScale, float fAlpha, Color clrInk);
+    bool PresetName(SBox rcRow, SPopup &oPopup, string &sName, Color clrText);
     void FieldBox(SBox rcArea, float fHover = 0);
     void OpenChoices(SBox rcAnchor, const SSetting &oSetting, bool bCompact);
     void OpenPalette(SBox rcArea, SSetting oSetting);
@@ -149,25 +141,9 @@ class CItems
     void Rule(float fX, float fY, float fWidth);
     void Gradient(SBox rcArea, Color clrStart, Color clrEnd, float fRadius = 0, bool bVertical = false);
 
-    void Text(
-        float fX,
-        float fCenterY,
-        const string &sText,
-        Color clrText = CTheme::clrInk,
-        float fSize = 22,
-        float fAlign = 0,
-        ImFont *pFont = nullptr,
-        float fMax = 0);
+    void Text(float fX, float fCenterY, const string &sText, Color clrText = CTheme::clrInk, float fSize = 22, float fAlign = 0, ImFont *pFont = nullptr, float fMax = 0);
 
-    void Literal(
-        float fX,
-        float fCenterY,
-        const string &sText,
-        Color clrText = CTheme::clrInk,
-        float fSize = 22,
-        float fAlign = 0,
-        ImFont *pFont = nullptr,
-        float fMax = 0)
+    void Literal(float fX, float fCenterY, const string &sText, Color clrText = CTheme::clrInk, float fSize = 22, float fAlign = 0, ImFont *pFont = nullptr, float fMax = 0)
     {
         const CScopedValue oLiteral(bLiteral, true);
 
@@ -182,13 +158,7 @@ class CItems
     bool Hover(SBox rcArea) const;
     bool Click(SBox rcArea, int iButton = 0);
     bool Drag(SBox rcArea, const string &sId);
-    bool Button(
-        SBox rcArea,
-        const string &sId,
-        const string &sText = "",
-        int iGlyph = 0,
-        Color clrTint = CTheme::clrInk,
-        bool bSelected = false);
+    bool Button(SBox rcArea, const string &sId, const string &sText = "", int iGlyph = 0, Color clrTint = CTheme::clrInk, bool bSelected = false);
     bool Tool(float fX, float fY, int iGlyph, string sHint, Color clrTint = CTheme::clrInk);
     bool Input(SBox rcArea, const string &sId, string &sText, const string &sHint = "", bool bFocus = false, int iFlags = 0);
     float Scroller(const string &sId, SBox rcView, float fContentHeight);
@@ -212,5 +182,12 @@ class CItems
 
     int Value(const SSetting &oSetting);
     int &Base(const SSetting &oSetting);
-    string Display(const SSetting &oSetting, int iValue);
+    enum class EValueView
+    {
+        Normal,
+        Compact,
+        Binding
+    };
+
+    string Display(const SSetting &oSetting, int iValue, EValueView eView = EValueView::Normal);
 };

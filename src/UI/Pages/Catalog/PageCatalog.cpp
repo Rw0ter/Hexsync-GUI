@@ -97,13 +97,12 @@ vector<SCatalogEntry> CPageCatalog::Entries(const string &sWeapon, int iMap) con
                 vPath.pop_back();
             };
 
-            pUi->VisitGroup(
-                oGroup,
-                sPrefix,
-                [&](const SSetting &oField)
-                {
-                    fnVisit(fnVisit, oField);
-                });
+            const auto fnVisitField = [&](const SSetting &oField)
+            {
+                fnVisit(fnVisit, oField);
+            };
+
+            pUi->VisitGroup(oGroup, sPrefix, fnVisitField);
         };
 
         const auto sPrefix = Prefix(ePage, sWeapon, bTeammate);

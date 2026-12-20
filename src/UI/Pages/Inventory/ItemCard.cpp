@@ -107,13 +107,7 @@ void CMenu::ItemCard()
                 {
                     auto vPos = oItems.Pos(12 + fWidth, 23 - fSize * .5f);
 
-                    pDraw->AddText(
-                        pRunFont,
-                        fSize * fScale,
-                        vPos,
-                        CColor::Alpha(CItemData::Rarity(oFinish.iRank), fAlpha),
-                        pszStart,
-                        pszNext);
+                    pDraw->AddText(pRunFont, fSize * fScale, vPos, CColor::Alpha(CItemData::Rarity(oFinish.iRank), fAlpha), pszStart, pszNext);
                 }
 
                 fWidth += pRunFont->CalcTextSizeA(fSize * fScale, FLT_MAX, 0, pszStart, pszNext).x / fScale;

@@ -30,12 +30,12 @@ void CMenu::SetSpectators(vector<SSpectator> vEntries)
         if (oEntry.sName.empty())
             continue;
 
-        auto itRow = std::ranges::find_if(
-            vRows,
-            [&](const auto &oRow)
-            {
-                return !oRow.bPresent && oRow.oItem.sName == oEntry.sName;
-            });
+        const auto fnMatchesSpectator = [&](const auto &oRow)
+        {
+            return !oRow.bPresent && oRow.oItem.sName == oEntry.sName;
+        };
+
+        auto itRow = std::ranges::find_if(vRows, fnMatchesSpectator);
 
         if (itRow == vRows.end())
             vRows.push_back({std::move(oEntry), {}});
@@ -65,20 +65,18 @@ void CMenu::DrawSpectators(float fHudScale)
             fHeight += fStep * oRow.fProgress;
         }
 
-        std::erase_if(
-            vRows,
-            [](const auto &oRow)
-            {
-                return !oRow.bPresent && oRow.fProgress <= 0;
-            });
+        const auto fnExpired = [](const auto &oRow)
+        {
+            return !oRow.bPresent && oRow.fProgress <= 0;
+        };
+
+        std::erase_if(vRows, fnExpired);
     }
 
     if (bHidden && (!pSpectatorHud || pSpectatorHud->vRows.empty()))
         return;
 
-    const auto rcHeader = HudPosition(
-        "spectators",
-        {vPopupLimit.x - 152 * fHudScale, (vPopupLimit.y - fHeight) * .5f, 139 * fHudScale, oTitle.fHeight});
+    const auto rcHeader = HudPosition("spectators", {vPopupLimit.x - 152 * fHudScale, (vPopupLimit.y - fHeight) * .5f, 139 * fHudScale, oTitle.fHeight});
 
     HudTitle(rcHeader, EHudHeading::Spectators, fHudScale, CTheme::clrAccent, 16, CHudTitle::Background());
 
@@ -97,40 +95,18 @@ void CMenu::DrawSpectators(float fHudScale)
 
         const CScopedValue oOpacity(fAlpha, fAlpha * oRow.fProgress);
         const auto &oItem = oRow.oItem;
-        const float fWidth = std::min(
-            vPopupLimit.x - 3 * fUnit,
-            std::floor(oItems.Width(oItem.sName, oTitle.fSize) + .95f) + fRowHeight + 12 * fUnit);
+        const float fWidth = std::min(vPopupLimit.x - 3 * fUnit, std::floor(oItems.Width(oItem.sName, oTitle.fSize) + .95f) + fRowHeight + 12 * fUnit);
         const float fAnchor = bLeft ? rcHeader.fX + 3 * fUnit : rcHeader.Right() - fWidth;
         const float fLeft = clamp(fAnchor - (1 - oRow.fProgress) * 8 * fUnit, 1.5f * fUnit, vPopupLimit.x - fWidth);
         const SBox rcBox{fLeft - 1.5f * fUnit, fTop, fWidth + 1.5f * fUnit, fRowHeight};
         const CHudPainter oPainter{oItems, *pDraw, *pGraphics, fScale, fAlpha};
 
-        oPainter.Plate(
-            rcBox,
-            10 * fUnit,
-            5 / fScale,
-            CColor::Alpha(CHudTitle::Background(), 128.f / 255.f),
-            CColor::Alpha(CHudTitle::Shadow(), .75f));
+        oPainter.Plate(rcBox, 10 * fUnit, 5 / fScale, CColor::Alpha(CHudTitle::Background(), 128.f / 255.f), CColor::Alpha(CHudTitle::Shadow(), .75f));
         oPainter.Stripe(rcBox, fUnit, oItem.clrLine, 1);
-        oItems.Text(
-            fLeft + 6 * fUnit,
-            rcBox.Cy(),
-            oItem.sName,
-            CHudTitle::Text(),
-            oTitle.fSize,
-            0,
-            pFont,
-            fWidth - fRowHeight - 12 * fUnit);
+        oItems.Text(fLeft + 6 * fUnit, rcBox.Cy(), oItem.sName, CHudTitle::Text(), oTitle.fSize, 0, pFont, fWidth - fRowHeight - 12 * fUnit);
 
         if (const auto hAvatar = pGraphics->Image(oItem.sAvatar))
-            pDraw->AddImageRounded(
-                hAvatar,
-                oItems.Pos(rcBox.Right() - fRowHeight, fTop),
-                oItems.Pos(rcBox.Right(), rcBox.Bottom()),
-                {0, 0},
-                {1, 1},
-                CColor::Alpha(IM_COL32_WHITE, fAlpha),
-                10 * fUnit * fScale);
+            pDraw->AddImageRounded(hAvatar, oItems.Pos(rcBox.Right() - fRowHeight, fTop), oItems.Pos(rcBox.Right(), rcBox.Bottom()), {0, 0}, {1, 1}, CColor::Alpha(IM_COL32_WHITE, fAlpha), 10 * fUnit * fScale);
 
         fTop += fStep * oRow.fProgress;
     }

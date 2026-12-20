@@ -57,8 +57,7 @@ SPaletteStyle SPaletteStyle::Resolve(CItems &oItems, SSetting &oSetting, const C
     // Effect colors follow the parent, including opacity, until the user
     // gives an individual effect its own value. No inherited value is saved.
     if (oSetting.sKey.starts_with("3//WORLD ESP/Grenades/Effects/") && oSetting.sKey.ends_with(".rgb"))
-        oSetting.iDefault = oItems.Value(
-            {string(CPaletteFields::sGrenadeEffects), "Effects", Swatch, int(CColor::Rgb(CPaletteFields::iEffectTint))});
+        oSetting.iDefault = oItems.Value({string(CPaletteFields::sGrenadeEffects), "Effects", Swatch, int(CColor::Rgb(CPaletteFields::iEffectTint))});
 
     const auto oStyle = For(oSetting, oBindings);
 
@@ -75,12 +74,12 @@ void CItems::SwatchAt(SBox rcArea, SSetting oSetting, bool bGradient)
 
     oHost.mFields[oSetting.sKey] = oSetting;
 
-    const bool bOpen = std::ranges::any_of(
-        oHost.vPopups,
-        [&](const SPopup &oPopup)
-        {
-            return oPopup.eType == Colors && oPopup.sKey == oSetting.sKey;
-        });
+    const auto fnIsColorPopup = [&](const SPopup &oPopup)
+    {
+        return oPopup.eType == Colors && oPopup.sKey == oSetting.sKey;
+    };
+
+    const bool bOpen = std::ranges::any_of(oHost.vPopups, fnIsColorPopup);
 
     const float fHover = Animate("chip-hover/" + oSetting.sKey, float(bOpen || Hover(rcArea.In(-5))), 24);
 
@@ -93,11 +92,7 @@ void CItems::SwatchAt(SBox rcArea, SSetting oSetting, bool bGradient)
     {
         const int iLastColor = oStyle.iCount - 1;
 
-        PaintChip(
-            rcArea,
-            clrFirst,
-            7,
-            Value({oSetting.sKey + to_string(iLastColor), oSetting.sLabel, Swatch, int(oStyle.arrColors[iLastColor])}));
+        PaintChip(rcArea, clrFirst, 7, Value({oSetting.sKey + to_string(iLastColor), oSetting.sLabel, Swatch, int(oStyle.arrColors[iLastColor])}));
     }
     else if (bGradient)
         PaintChip(rcArea, clrFirst, 7, Value({oSetting.sKey + "4", oSetting.sLabel, Swatch, int(CColor::Rgb(0xf0b4ff))}));

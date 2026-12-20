@@ -210,11 +210,7 @@ class CProfileIcons
 
                 auto fnCurve = [&](float fControlX1, float fControlY1, float fControlX2, float fControlY2, float fX, float fY)
                 {
-                    pDraw->PathBezierCubicCurveTo(
-                        fnMirrorPoint(fControlX1, fControlY1),
-                        fnMirrorPoint(fControlX2, fControlY2),
-                        fnMirrorPoint(fX, fY),
-                        6);
+                    pDraw->PathBezierCubicCurveTo(fnMirrorPoint(fControlX1, fControlY1), fnMirrorPoint(fControlX2, fControlY2), fnMirrorPoint(fX, fY), 6);
                 };
 
                 pDraw->PathLineTo(fnMirrorPoint(6.25f, 0));

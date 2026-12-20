@@ -6,20 +6,14 @@
 class CWatermarkIcons
 {
     template <class Distance>
-    static void Outline(
-        ImDrawList &oDraw, ImVec2 vCenter, float fScale, Color clrColor, float fRadiusX, float fRadiusY, Distance fnDistance)
+    static void Outline(ImDrawList &oDraw, ImVec2 vCenter, float fScale, Color clrColor, float fRadiusX, float fRadiusY, Distance fnDistance)
     {
-        CHudSymbol::Paint(
-            vCenter,
-            fScale,
-            clrColor,
-            fRadiusX,
-            fRadiusY,
-            fnDistance,
-            [&](int iLeft, int iRight, int iY, Color clrInk)
-            {
-                oDraw.AddRectFilled({float(iLeft), float(iY)}, {float(iRight), float(iY + 1)}, clrInk);
-            });
+        const auto fnFillSpan = [&](int iLeft, int iRight, int iY, Color clrInk)
+        {
+            oDraw.AddRectFilled({float(iLeft), float(iY)}, {float(iRight), float(iY + 1)}, clrInk);
+        };
+
+        CHudSymbol::Paint(vCenter, fScale, clrColor, fRadiusX, fRadiusY, fnDistance, fnFillSpan);
     }
 
     static float Segment(float fX, float fY, float fX0, float fY0, float fX1, float fY1, float fRadius)
@@ -59,10 +53,7 @@ class CWatermarkIcons
     {
         fX -= .06f;
 
-        const float fLine = std::min(
-            {Segment(fX, fY, -7, -.9f, -2, -4.9f, 1),
-                Segment(fX, fY, -2, -4.9f, 2, -1.9f, 1),
-                Segment(fX, fY, 2, -1.9f, 7, -5.75f, 1)});
+        const float fLine = std::min({Segment(fX, fY, -7, -.9f, -2, -4.9f, 1), Segment(fX, fY, -2, -4.9f, 2, -1.9f, 1), Segment(fX, fY, 2, -1.9f, 7, -5.75f, 1)});
 
         const int iBar = clamp(int(floorf((fX + 8) * .25f)), 0, 3);
         constexpr float arrTop[] = {3.25f, .25f, 2.4f, .25f};
@@ -216,14 +207,7 @@ class CWatermarkIcons
     }
 
     // Center and scale are in draw-list coordinates. The caller supplies the final alpha.
-    static void Draw(
-        ImDrawList *pDraw,
-        ImVec2 vCenter,
-        float fScale,
-        Color clrInk,
-        int iIndex,
-        ImFont *pIcons,
-        ESurface eSurface = ESurface::Picker)
+    static void Draw(ImDrawList *pDraw, ImVec2 vCenter, float fScale, Color clrInk, int iIndex, ImFont *pIcons, ESurface eSurface = ESurface::Picker)
     {
         // One entry per bit in the Items mask. The strip can reorder or hide cells
         // without changing which symbol appears in the adjacent picker.
@@ -279,13 +263,7 @@ class CWatermarkIcons
         {
             const float fHalf = .5f * fSize / pBaked->Size;
 
-            pIcons->RenderChar(
-                pDraw,
-                fSize,
-                {roundf(vCenter.x + fScale * oSymbol.fDeltaX - (pGraphics->X0 + pGraphics->X1) * fHalf),
-                    roundf(vCenter.y - (pGraphics->Y0 + pGraphics->Y1) * fHalf)},
-                clrInk,
-                oSymbol.uCode);
+            pIcons->RenderChar(pDraw, fSize, {roundf(vCenter.x + fScale * oSymbol.fDeltaX - (pGraphics->X0 + pGraphics->X1) * fHalf), roundf(vCenter.y - (pGraphics->Y0 + pGraphics->Y1) * fHalf)}, clrInk, oSymbol.uCode);
         }
     }
 };

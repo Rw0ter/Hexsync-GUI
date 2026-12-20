@@ -32,14 +32,7 @@ LRESULT CALLBACK CApplication::Message(HWND hWindow, UINT uMessage, WPARAM wPara
     {
         auto pBounds = reinterpret_cast<RECT *>(lParam);
 
-        SetWindowPos(
-            hWindow,
-            nullptr,
-            pBounds->left,
-            pBounds->top,
-            pBounds->right - pBounds->left,
-            pBounds->bottom - pBounds->top,
-            SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(hWindow, nullptr, pBounds->left, pBounds->top, pBounds->right - pBounds->left, pBounds->bottom - pBounds->top, SWP_NOZORDER | SWP_NOACTIVATE);
 
         return 0;
     }
@@ -105,12 +98,13 @@ int CApplication::RunWindow(HINSTANCE hInstance) const
 
     ImGui::SetCurrentContext(pContext);
 
-    const COnExit oRestoreContext(
-        [=]
-        {
-            ImGui::DestroyContext(pContext);
-            ImGui::SetCurrentContext(pPreviousContext);
-        });
+    const auto fnRestoreContext = [=]
+    {
+        ImGui::DestroyContext(pContext);
+        ImGui::SetCurrentContext(pPreviousContext);
+    };
+
+    const COnExit oRestoreContext(fnRestoreContext);
 
     ImGui_ImplWin32_EnableDpiAwareness();
 
@@ -126,11 +120,12 @@ int CApplication::RunWindow(HINSTANCE hInstance) const
     if (!RegisterClassW(&oWindowClass))
         throw std::runtime_error("Window registration failed");
 
-    const COnExit oUnregisterClass(
-        [hInstance]
-        {
-            UnregisterClassW(wszWindowClass, hInstance);
-        });
+    const auto fnUnregisterClass = [hInstance]
+    {
+        UnregisterClassW(wszWindowClass, hInstance);
+    };
+
+    const COnExit oUnregisterClass(fnUnregisterClass);
 
     RECT oWorkArea{};
 
@@ -141,37 +136,27 @@ int CApplication::RunWindow(HINSTANCE hInstance) const
     int iHeight = std::min(1119L, oWorkArea.bottom - oWorkArea.top);
     int iX = (oWorkArea.right + oWorkArea.left - iWidth) / 2, iY = (oWorkArea.bottom + oWorkArea.top - iHeight) / 2;
 
-    HWND hWindow = CreateWindowExW(
-        0,
-        wszWindowClass,
-        L"Hexsync",
-        WS_OVERLAPPEDWINDOW,
-        iX,
-        iY,
-        iWidth,
-        iHeight,
-        nullptr,
-        nullptr,
-        hInstance,
-        nullptr);
+    HWND hWindow = CreateWindowExW(0, wszWindowClass, L"Hexsync", WS_OVERLAPPEDWINDOW, iX, iY, iWidth, iHeight, nullptr, nullptr, hInstance, nullptr);
 
     if (!hWindow)
         throw std::runtime_error("Window creation failed");
 
-    const COnExit oDestroyWindow(
-        [hWindow]
-        {
-            DestroyWindow(hWindow);
-        });
+    const auto fnDestroyWindow = [hWindow]
+    {
+        DestroyWindow(hWindow);
+    };
+
+    const COnExit oDestroyWindow(fnDestroyWindow);
 
     if (!ImGui_ImplWin32_Init(hWindow))
         throw std::runtime_error("Win32 backend initialization failed");
 
-    const COnExit oShutdownPlatform(
-        []
-        {
-            ImGui_ImplWin32_Shutdown();
-        });
+    const auto fnShutdownPlatform = []
+    {
+        ImGui_ImplWin32_Shutdown();
+    };
+
+    const COnExit oShutdownPlatform(fnShutdownPlatform);
 
     auto &oImGuiIO = ImGui::GetIO();
 
@@ -189,11 +174,12 @@ int CApplication::RunWindow(HINSTANCE hInstance) const
     if (!ImGui_ImplDX11_Init(pGraphics->pDevice.Get(), pGraphics->pContext.Get()))
         throw std::runtime_error("D3D11 backend initialization failed");
 
-    const COnExit oShutdownRenderer(
-        []
-        {
-            ImGui_ImplDX11_Shutdown();
-        });
+    const auto fnShutdownRenderer = []
+    {
+        ImGui_ImplDX11_Shutdown();
+    };
+
+    const COnExit oShutdownRenderer(fnShutdownRenderer);
 
     // The session closes and releases the menu before the renderer, platform
     // backend, window, ImGui context, provider scope and COM are unwound.
@@ -225,11 +211,12 @@ int CApplication::Run(HINSTANCE hInstance, std::wstring_view wsArguments) const 
 {
     const auto ePreviousScene = CWatermarkPreview::eDemo;
 
-    const COnExit oRestoreScene(
-        [ePreviousScene]
-        {
-            CWatermarkPreview::eDemo = ePreviousScene;
-        });
+    const auto fnRestoreScene = [ePreviousScene]
+    {
+        CWatermarkPreview::eDemo = ePreviousScene;
+    };
+
+    const COnExit oRestoreScene(fnRestoreScene);
 
     if (wsArguments == L"--preview-lobby")
         CWatermarkPreview::eDemo = CWatermarkPreview::Lobby;
@@ -245,11 +232,12 @@ int CApplication::Run(HINSTANCE hInstance, std::wstring_view wsArguments) const 
         if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
             throw std::runtime_error("Could not initialize COM");
 
-        const COnExit oUninitializeCom(
-            []
-            {
-                CoUninitialize();
-            });
+        const auto fnUninitializeCom = []
+        {
+            CoUninitialize();
+        };
+
+        const COnExit oUninitializeCom(fnUninitializeCom);
 
         return RunWindow(hInstance);
     }

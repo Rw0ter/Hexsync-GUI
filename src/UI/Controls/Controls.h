@@ -151,8 +151,7 @@ class CControls
         return Toggle(std::move(sLabel), bOn, std::move(oOptions));
     }
 
-    [[nodiscard]] SSetting Range(
-        std::string sLabel, int iValue, int iMax, std::string sUnit = {}, SControlOptions oOptions = {}) const
+    [[nodiscard]] SSetting Range(std::string sLabel, int iValue, int iMax, std::string sUnit = {}, SControlOptions oOptions = {}) const
     {
         const int iValueScale = sUnit == ".0°" ? 10 : 1;
 
@@ -175,8 +174,7 @@ class CControls
         return Combo(std::move(sLabel), sChoices, 0, std::move(oOptions));
     }
 
-    [[nodiscard]] SSetting MultiCombo(
-        std::string sLabel, std::string_view sChoices, int iMask = 0, SControlOptions oOptions = {}) const
+    [[nodiscard]] SSetting MultiCombo(std::string sLabel, std::string_view sChoices, int iMask = 0, SControlOptions oOptions = {}) const
     {
         return Select(Multi, std::move(sLabel), sChoices, iMask, std::move(oOptions));
     }

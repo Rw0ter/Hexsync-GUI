@@ -285,14 +285,13 @@ class CWatermarkSampler
 
                 oPending = std::move(oCurrent);
                 oReady = true;
-                oWake.wait_for(
-                    oLock,
-                    oStop,
-                    std::chrono::milliseconds(bFirst ? 250 : 1000),
-                    []
-                    {
-                        return false;
-                    });
+
+                const auto fnWaitForStop = []
+                {
+                    return false;
+                };
+
+                oWake.wait_for(oLock, oStop, std::chrono::milliseconds(bFirst ? 250 : 1000), fnWaitForStop);
 
                 // The watermark was disabled or the application stopped drawing. Drop
                 // adapter handles and counter baselines before waiting for another frame.
@@ -318,22 +317,18 @@ class CWatermarkSampler
 
                 std::unique_lock oLock(oMutex);
 
-                oWake.wait(
-                    oLock,
-                    oStop,
-                    [this]
-                    {
-                        return !oReady;
-                    });
+                const auto fnIsConsumed = [this]
+                {
+                    return !oReady;
+                };
+
+                oWake.wait(oLock, oStop, fnIsConsumed);
                 bPaused = false;
             }
         }
 
         // Declared last so shutdown joins the worker before releasing its storage.
-        std::jthread oWorker{[this](std::stop_token oStop)
-            {
-                Run(oStop);
-            }};
+        std::jthread oWorker{std::bind_front(&CMonitor::Run, this)};
 
       public:
         // A resumed sampler has no current readings until a new interval completes.

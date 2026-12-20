@@ -1,6 +1,11 @@
-# Hexsync GUI v3.0.1
+# Hexsync GUI v3.0.2
 
 Hexsync 是一个 Windows x64 单窗口界面项目，使用 C++23、Dear ImGui v1.92.9b 和 Direct3D 11。菜单、浮窗、按键绑定、配置和物品预览都在本地运行。演示数据不连接游戏或在线服务。
+
+## v3.0.2 更新
+
+- Presets 只在点击名称文字时进入重命名，输入框跟随文字宽度。点击行内留白或边缘会加载配置，右侧操作和保存按钮保留原有功能。名称最多 64 个 UTF-8 字节。
+- 多选热键沿用绑定编辑器的缩写，例如 Hitboxes 的前三项显示为 `H, C, S`。Hotkeys 根据实际文字宽度调整数值区域。
 
 ## v3.0.1 更新
 
@@ -11,7 +16,7 @@ Hexsync 是一个 Windows x64 单窗口界面项目，使用 C++23、Dear ImGui 
 
 ## 构建
 
-1. 下载 [v3.0.1 源码](https://github.com/Rw0ter/Hexsync-GUI/archive/refs/tags/v3.0.1.zip) 并解压，或检出仓库的 `v3.0.1` 标签。
+1. 下载 [v3.0.2 源码](https://github.com/Rw0ter/Hexsync-GUI/archive/refs/tags/v3.0.2.zip) 并解压，或检出仓库的 `v3.0.2` 标签。
 2. 安装支持 `/std:c++23` 的 Visual Studio x64 C++ 工具和包含 `fxc.exe`、`rc.exe` 的 Windows SDK。建议预留 6 GiB 可用空间。
 3. 在项目根目录运行 `build.cmd`。编译完成后打开 `Release\Hexsync.exe`。资源会嵌入程序，运行时无须保留 `assets\`。分发程序时请一并保留 `Release\` 下的许可证。
 
@@ -35,7 +40,7 @@ Hexsync 是一个 Windows x64 单窗口界面项目，使用 C++23、Dear ImGui 
 | 右键控件或多选项 | 管理单个绑定、创建新热键、查看 All Hotkeys 或重置 |
 | 单击 Key，按下目标按键 | 设置绑定。右键 Key 行清空当前按键 |
 | 切换 Toggle / Hold | 分别使用按下切换、按住生效两种模式 |
-| 单击顶部配置名 | 打开 Presets。用加号创建配置，用 Load 切换，点保存图标保存当前配置 |
+| 单击顶部配置名 | 打开 Presets。用加号创建配置，点名称改名，点行内空白或 Load 切换，点保存图标保存当前配置 |
 
 菜单缩放的 Auto 跟随系统 DPI。手动缩放以 125% 为设计基准，100%、125%、150% 分别对应 0.8、1.0、1.2 倍布局尺寸。小窗口会进一步限制缩放，保证界面可见。Windows Scale 独立调整浮窗。
 

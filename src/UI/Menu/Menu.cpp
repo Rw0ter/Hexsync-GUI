@@ -79,11 +79,7 @@ void CMenu::Theme()
         return oItems.Ease(pszName, fValue, fValue);
     };
 
-    CTheme::clrAccent = ImGui::ColorConvertFloat4ToU32(
-        {fnChannel("accent/r", vNext.x),
-            fnChannel("accent/g", vNext.y),
-            fnChannel("accent/b", vNext.z),
-            fnChannel("accent/a", vNext.w)});
+    CTheme::clrAccent = ImGui::ColorConvertFloat4ToU32({fnChannel("accent/r", vNext.x), fnChannel("accent/g", vNext.y), fnChannel("accent/b", vNext.z), fnChannel("accent/a", vNext.w)});
     CMenuStyle::Apply();
 }
 
@@ -367,17 +363,7 @@ void CMenu::Render(float fInputScale, bool bFocused)
 
     // Color helpers are shared by compact rows, lists and the HUD. Restore
     // their caller's values on every exit, including the entrance animation.
-    const CStateRestore oPalette(
-        CTheme::fThemeLevel,
-        CTheme::bLight,
-        CTheme::clrAccent,
-        CTheme::clrInk,
-        CTheme::clrWhite,
-        CTheme::clrMuted,
-        CTheme::clrDim,
-        CTheme::clrLine,
-        CTheme::clrCard,
-        CTheme::clrField);
+    const CStateRestore oPalette(CTheme::fThemeLevel, CTheme::bLight, CTheme::clrAccent, CTheme::clrInk, CTheme::clrWhite, CTheme::clrMuted, CTheme::clrDim, CTheme::clrLine, CTheme::clrCard, CTheme::clrField);
 
     Theme();
 
@@ -467,14 +453,7 @@ void CMenu::DrawMenu(bool bFocused)
         {
             oItems.Window(rcMain, CItems::EWindow::Extensions);
 
-            const CStateRestore oColors(
-                CTheme::fThemeLevel,
-                CTheme::bLight,
-                CTheme::clrInk,
-                CTheme::clrWhite,
-                CTheme::clrMuted,
-                CTheme::clrDim,
-                CTheme::clrField);
+            const CStateRestore oColors(CTheme::fThemeLevel, CTheme::bLight, CTheme::clrInk, CTheme::clrWhite, CTheme::clrMuted, CTheme::clrDim, CTheme::clrField);
 
             CTheme::fThemeLevel = 0;
             CTheme::bLight = false;

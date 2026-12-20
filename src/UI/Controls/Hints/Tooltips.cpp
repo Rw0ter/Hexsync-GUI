@@ -1134,9 +1134,7 @@ void CItems::DrawHints()
         const bool bMeasured = vMeasuredHint.x > 0;
         const bool bViewHint = sTitle == "Visual Recoil" || bMainHint || bDamageHint || bMeasured;
         const float fPadding = !bPreformatted || bViewHint ? 12.f : 13.f;
-        float fWidth = std::min(
-            bPreformatted ? 350.f : 330.f,
-            ceilf(std::max(Width(sTitle, 22, oHost.pBold), Width(sBody, 22))) + 2 * fPadding);
+        float fWidth = std::min(bPreformatted ? 350.f : 330.f, ceilf(std::max(Width(sTitle, 22, oHost.pBold), Width(sBody, 22))) + 2 * fPadding);
 
         // Keep the observed full lines and right inset when fractional font advances round down.
         if (bDamageHint)
@@ -1183,14 +1181,7 @@ void CItems::DrawHints()
         const auto vTextOrigin = Pos(rcArea.fX + fPadding, rcArea.fY + (bMeasuredPanel ? 35.f : 40.f));
         auto iFirstVertex = oHost.pDraw->VtxBuffer.Size;
 
-        oHost.pDraw->AddText(
-            oHost.pFont,
-            22 * oHost.fScale,
-            vTextOrigin,
-            CColor::Alpha(CTheme::clrInk, oHost.fAlpha),
-            sBody.c_str(),
-            nullptr,
-            fWrap);
+        oHost.pDraw->AddText(oHost.pFont, 22 * oHost.fScale, vTextOrigin, CColor::Alpha(CTheme::clrInk, oHost.fAlpha), sBody.c_str(), nullptr, fWrap);
 
         if (bMeasured && vSize.x > (fWidth - 2 * fPadding) * oHost.fScale)
         {
@@ -1206,12 +1197,12 @@ void CItems::DrawHints()
     }
     else if (!bBarHint && !sLabel.empty() && !sLabel.starts_with("ESP/") && fDelay > .35f)
     {
-        const bool bVisibility = sLabel == "Display in Hotkey List" && std::ranges::any_of(
-                                                                           oHost.vPopups,
-                                                                           [](const SPopup &oPopup)
-                                                                           {
-                                                                               return oPopup.eType == Bind;
-                                                                           });
+        const auto fnIsHotkeyPopup = [](const SPopup &oPopup)
+        {
+            return oPopup.eType == Bind;
+        };
+
+        const bool bVisibility = sLabel == "Display in Hotkey List" && std::ranges::any_of(oHost.vPopups, fnIsHotkeyPopup);
 
         const float fFontSize = bVisibility ? 22.f : 21.f;
         const float fTextWidth = Width(sLabel, fFontSize);

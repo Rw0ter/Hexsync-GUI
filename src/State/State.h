@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string_view>
@@ -82,6 +83,8 @@ class CConfig : public CValues
     string Serialize() const;
 
   public:
+    static constexpr std::size_t nMaxPresetBytes = 64;
+
     bool bFailed = false;
     string sPreset = "default";
     CValues oUi;

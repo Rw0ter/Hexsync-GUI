@@ -264,8 +264,7 @@ class CWeaponPresets
         return fHeight;
     }
 
-    static bool GroupNameTaken(
-        const CValues &oConfig, const vector<SWeaponGroup> &vGroups, const string &sName, const string &sExcept = {})
+    static bool GroupNameTaken(const CValues &oConfig, const vector<SWeaponGroup> &vGroups, const string &sName, const string &sExcept = {})
     {
         auto fnSame = [&](const string &sOther)
         {
@@ -349,18 +348,13 @@ class CWeaponPresets
         for (const auto &sBinding : vBindings)
             fnUnbind(sBinding);
 
-        std::erase_if(
-            oConfig.mNumbers,
-            [&](auto &oItem)
-            {
-                return fnScoped(oItem.first);
-            });
-        std::erase_if(
-            oConfig.mText,
-            [&](auto &oItem)
-            {
-                return fnScoped(oItem.first);
-            });
+        const auto fnInScope = [&](auto &oItem)
+        {
+            return fnScoped(oItem.first);
+        };
+
+        std::erase_if(oConfig.mNumbers, fnInScope);
+        std::erase_if(oConfig.mText, fnInScope);
     }
 };
 
@@ -413,13 +407,7 @@ void CMenu::WeaponHeader(float fPositionX)
     oItems.Panel(rcButton, 7, CColor::Themed(CColor::Rgb(0x111219, 58), CColor::Rgb(0xe5e5e6, 120)));
     oItems.Fill(rcButton, CColor::Alpha(CColor::Themed(CColor::Rgb(0xffffff, 13), CColor::Rgb(0x243359, 13)), fHover), 7);
     oItems.bLiteral = sLabel != sSelected;
-    oItems.ChoicePreview(
-        {fPositionX + 14.67f, 17.69f, rcButton.fWidth - 49, rcButton.fHeight},
-        "header/weapon",
-        sLabel,
-        CTheme::clrInk,
-        CMenuMetrics::fLabel,
-        oItems.Hover(rcButton));
+    oItems.ChoicePreview({fPositionX + 14.67f, 17.69f, rcButton.fWidth - 49, rcButton.fHeight}, "header/weapon", sLabel, CTheme::clrInk, CMenuMetrics::fLabel, oItems.Hover(rcButton));
 
     oItems.bLiteral = false;
     oItems.Icon(rcButton.Right() - 22, rcButton.Cy(), 0xf078, CTheme::clrInk, 12);
@@ -454,14 +442,12 @@ void CMenu::WeaponPane(SPopup &oPopup)
 
     auto fnErase = [&](const string &sId)
     {
-        CWeaponPresets::EraseWeaponGroup(
-            oCfg,
-            vGroups,
-            sId,
-            [&](const string &sBinding)
-            {
-                Discard(sBinding);
-            });
+        const auto fnDiscardBinding = [&](const string &sBinding)
+        {
+            Discard(sBinding);
+        };
+
+        CWeaponPresets::EraseWeaponGroup(oCfg, vGroups, sId, fnDiscardBinding);
         fnRefresh(false);
     };
 
@@ -486,17 +472,9 @@ void CMenu::WeaponPane(SPopup &oPopup)
 
         auto vTopLeft =
             oItems.Pos(fnBlend(rcArea.Mid() - vSpan.x * fFactor, rcArea.fX), fnBlend(rcArea.Cy() - vSpan.y * fFactor, rcArea.fY));
-        auto vBottomRight = oItems.Pos(
-            fnBlend(rcArea.Mid() + vSpan.x * fFactor, rcArea.Right()),
-            fnBlend(rcArea.Cy() + vSpan.y * fFactor, rcArea.Bottom()));
+        auto vBottomRight = oItems.Pos(fnBlend(rcArea.Mid() + vSpan.x * fFactor, rcArea.Right()), fnBlend(rcArea.Cy() + vSpan.y * fFactor, rcArea.Bottom()));
 
-        pDraw->AddImage(
-            hImage,
-            vTopLeft,
-            vBottomRight,
-            {fnBlend(vUV.x, 0), fnBlend(vUV.y, 0)},
-            {fnBlend(vUV.z, 1), fnBlend(vUV.w, 1)},
-            clrIconTint);
+        pDraw->AddImage(hImage, vTopLeft, vBottomRight, {fnBlend(vUV.x, 0), fnBlend(vUV.y, 0)}, {fnBlend(vUV.z, 1), fnBlend(vUV.w, 1)}, clrIconTint);
     };
 
     const Color clrRowTint = CColor::Themed(CColor::Rgb(0xffffff, 15), CColor::Rgb(0x243359, 15));
@@ -546,29 +524,14 @@ void CMenu::WeaponPane(SPopup &oPopup)
 
             if (iIndex < 0)
             {
-                oItems.Text(
-                    rcBounds.fX + 23,
-                    rcRow.Cy(),
-                    CWeaponPresets::arrSectionsByType[-iIndex - 1].pszLabel,
-                    CTheme::clrWhite,
-                    21.5f,
-                    0,
-                    pBold);
+                oItems.Text(rcBounds.fX + 23, rcRow.Cy(), CWeaponPresets::arrSectionsByType[-iIndex - 1].pszLabel, CTheme::clrWhite, 21.5f, 0, pBold);
                 continue;
             }
 
             float fProgress = fnHighlight(rcRow, "weapon/" + to_string(iIndex));
 
             fnPicture(CWeaponPresets::arrWeaponsByType[iIndex], rcBounds.fX + 49, rcRow.Cy());
-            oItems.Text(
-                rcBounds.fX + 90,
-                rcRow.Cy(),
-                CWeaponPresets::arrWeaponsByType[iIndex].pszName,
-                CColor::Mix(CTheme::clrInk, CTheme::clrWhite, fProgress),
-                21.5f,
-                0,
-                nullptr,
-                116);
+            oItems.Text(rcBounds.fX + 90, rcRow.Cy(), CWeaponPresets::arrWeaponsByType[iIndex].pszName, CColor::Mix(CTheme::clrInk, CTheme::clrWhite, fProgress), 21.5f, 0, nullptr, 116);
 
             if (oItems.Click(rcRow))
             {
@@ -621,25 +584,17 @@ void CMenu::WeaponPane(SPopup &oPopup)
             float fProgress = fnHighlight(rcRow, "picker/" + to_string(iIndex));
 
             fnPicture(CWeaponPresets::arrCategories[iIndex], rcBounds.fX + 39, rcRow.Cy());
-            oItems.Text(
-                rcBounds.fX + 86,
-                rcRow.Cy(),
-                CWeaponPresets::arrCategories[iIndex].pszName,
-                CColor::Mix(CTheme::clrInk, CTheme::clrWhite, fProgress),
-                21.5f,
-                0,
-                nullptr,
-                107);
+            oItems.Text(rcBounds.fX + 86, rcRow.Cy(), CWeaponPresets::arrCategories[iIndex].pszName, CColor::Mix(CTheme::clrInk, CTheme::clrWhite, fProgress), 21.5f, 0, nullptr, 107);
 
             if (!oItems.Click(rcRow))
                 continue;
 
-            auto itExisting = std::ranges::find_if(
-                vGroups,
-                [&](const auto &oGroup)
-                {
-                    return CWeaponPresets::IsShortcutId(oGroup.sId, CWeaponPresets::arrCategories[iIndex].pszName);
-                });
+            const auto fnMatchesShortcut = [&](const auto &oGroup)
+            {
+                return CWeaponPresets::IsShortcutId(oGroup.sId, CWeaponPresets::arrCategories[iIndex].pszName);
+            };
+
+            auto itExisting = std::ranges::find_if(vGroups, fnMatchesShortcut);
 
             if (itExisting == vGroups.end())
             {
@@ -705,13 +660,7 @@ void CMenu::WeaponPane(SPopup &oPopup)
             {
                 bool bFocusTitle = std::exchange(bFocus, false);
 
-                bool bCommit = oItems.Input(
-                    rcTitle,
-                    "weapon-title",
-                    sEdit,
-                    "Group",
-                    bFocusTitle,
-                    ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+                bool bCommit = oItems.Input(rcTitle, "weapon-title", sEdit, "Group", bFocusTitle, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
 
                 bool bCancel = ImGui::IsKeyPressed(ImGuiKey_Escape);
 
@@ -723,15 +672,7 @@ void CMenu::WeaponPane(SPopup &oPopup)
             }
             else
             {
-                oItems.Text(
-                    rcCard.fX + 15,
-                    rcCard.fY + 21,
-                    CWeaponPresets::GroupLabel(oCfg, sId),
-                    CTheme::clrInk,
-                    21.5f,
-                    0,
-                    nullptr,
-                    rcTitle.fWidth - 10);
+                oItems.Text(rcCard.fX + 15, rcCard.fY + 21, CWeaponPresets::GroupLabel(oCfg, sId), CTheme::clrInk, 21.5f, 0, nullptr, rcTitle.fWidth - 10);
 
                 if (oItems.Click(rcTitle, 1))
                 {
@@ -756,10 +697,7 @@ void CMenu::WeaponPane(SPopup &oPopup)
                 oItems.Panel(rcChip, 7, CTheme::clrField);
 
                 bool bAddChip = iWeaponIndex == CWeaponPresets::iWeaponCount;
-                float fChipHover = fnHighlight(
-                    rcChip,
-                    "chip/" + sId + "/" + to_string(iWeaponIndex),
-                    bAddChip && bChild && vPopups[iDepth + 1].sKey == sId);
+                float fChipHover = fnHighlight(rcChip, "chip/" + sId + "/" + to_string(iWeaponIndex), bAddChip && bChild && vPopups[iDepth + 1].sKey == sId);
 
                 if (bAddChip)
                 {

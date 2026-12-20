@@ -49,12 +49,7 @@ void CMenu::ProfilePane(SPopup &oPopup)
         if (iGlyph)
             oItems.Icon(fCurrentX + 35, rcArea.Cy(), iGlyph);
         else
-            CProfileIcons::Draw(
-                pDraw,
-                oItems.Pos(fCurrentX + 35, rcArea.Cy()),
-                fScale,
-                CColor::Alpha(CTheme::clrInk, fAlpha),
-                sName);
+            CProfileIcons::Draw(pDraw, oItems.Pos(fCurrentX + 35, rcArea.Cy()), fScale, CColor::Alpha(CTheme::clrInk, fAlpha), sName);
 
         oItems.Text(fCurrentX + 63, rcArea.Cy(), sName, CTheme::clrInk, 21.5f);
         oItems.Text(rcBounds.Right() - 40, rcArea.Cy(), oItems.Display(oSetting, oItems.Value(oSetting)), CTheme::clrInk, 21, 1);
@@ -64,15 +59,7 @@ void CMenu::ProfilePane(SPopup &oPopup)
         float fHeight = 14 + 39.f * oSetting.vChoices.size();
 
         if (oItems.Click(rcArea))
-            Open(
-                {List,
-                    {rcBounds.Right(), rcArea.Cy() - fHeight * .25f - 1, 175, fHeight},
-                    oSetting,
-                    sName,
-                    oSetting.sKey,
-                    "",
-                    {},
-                    39});
+            Open({List, {rcBounds.Right(), rcArea.Cy() - fHeight * .25f - 1, 175, fHeight}, oSetting, sName, oSetting.sKey, "", {}, 39});
     };
 
     fnOption(121, 0xf0ac, "Language", "English|简体中文");
@@ -148,14 +135,7 @@ void CMenu::Sidebar()
 
     oItems.Fill({21.75f, 17, 42, 42}, CColor::Rgb(0x050c16), 10);
     oItems.Monogram(43, 38);
-    oItems.Text(
-        73.42f,
-        30.83f,
-        "Hexsync",
-        CColor::Rgb(0xf2f2f2),
-        oBrand.pTitle ? 20.8f : 25.f,
-        0,
-        oBrand.pTitle ? oBrand.pTitle : pBold);
+    oItems.Text(73.42f, 30.83f, "Hexsync", CColor::Rgb(0xf2f2f2), oBrand.pTitle ? 20.8f : 25.f, 0, oBrand.pTitle ? oBrand.pTitle : pBold);
     oItems.Text(74.44f, 47.68f, "Counter-Strike 2", CTheme::clrMuted, oBrand.pSubtitle ? 11.45f : 13.4f, 0, oBrand.pSubtitle);
     oItems.Fill({12.5f, 68.75f, 187.5f, 1.25f}, CMenuStyle::CardLine());
     oItems.Rule(13, 697, 187);
@@ -168,12 +148,7 @@ void CMenu::Sidebar()
         float fFactor = oItems.Ease("nav" + sLabel, float(bSelected), float(bSelected));
         float fHeight = oItems.Ease("roll" + sLabel, float(oItems.Hover(rcArea)));
 
-        oItems.Fill(
-            rcArea,
-            CColor::Themed(
-                CColor::Rgb(0xe8e8fa, int(32 * fFactor + 11 * fHeight)),
-                CColor::Rgb(0x22222a, int(16 * fFactor + 11 * fHeight))),
-            10);
+        oItems.Fill(rcArea, CColor::Themed(CColor::Rgb(0xe8e8fa, int(32 * fFactor + 11 * fHeight)), CColor::Rgb(0x22222a, int(16 * fFactor + 11 * fHeight))), 10);
 
         auto clrTint = CColor::Mix(CTheme::clrMuted, CTheme::clrAccent, fFactor);
 
@@ -182,21 +157,9 @@ void CMenu::Sidebar()
         else if (iInputPage == Misc)
             CNavigationIcons::Misc(pDraw, oItems.Pos(fCurrentX + 21, fPositionY), fScale, CColor::Alpha(clrTint, fAlpha));
         else
-            oItems.Icon(
-                fCurrentX + (iInputPage == Players || iInputPage == Legit ? 21.3f : 22.35f),
-                fPositionY - .1f,
-                iIcon,
-                clrTint,
-                17);
+            oItems.Icon(fCurrentX + (iInputPage == Players || iInputPage == Legit ? 21.3f : 22.35f), fPositionY - .1f, iIcon, clrTint, 17);
 
-        oItems.Text(
-            fCurrentX + (bChild ? 44.19f : 44.445f),
-            fPositionY + .265f,
-            sLabel,
-            CColor::Mix(CTheme::clrMuted, CTheme::clrWhite, std::max(fFactor, fHeight * .62f)),
-            22.13f,
-            0,
-            pMedium);
+        oItems.Text(fCurrentX + (bChild ? 44.19f : 44.445f), fPositionY + .265f, sLabel, CColor::Mix(CTheme::clrMuted, CTheme::clrWhite, std::max(fFactor, fHeight * .62f)), 22.13f, 0, pMedium);
 
         if (oItems.Click(rcArea))
         {
@@ -289,13 +252,7 @@ void CMenu::Header()
         {
             const CScopedValue oLiteral(oItems.bLiteral, true);
 
-            oItems.ChoicePreview(
-                {286.43f, 17.69f, fWidth - 88, 36},
-                "header/preset",
-                oConfig.sPreset,
-                CTheme::clrInk,
-                fPresetSize,
-                oItems.Hover(rcName));
+            oItems.ChoicePreview({286.43f, 17.69f, fWidth - 88, 36}, "header/preset", oConfig.sPreset, CTheme::clrInk, fPresetSize, oItems.Hover(rcName));
         }
         oItems.Icon(226 + fWidth - 21, 35, 0xf078, CTheme::clrInk, 12.45f);
 

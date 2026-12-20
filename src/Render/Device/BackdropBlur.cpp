@@ -148,14 +148,7 @@ void CBackdropBlur::Filter(ID3D11DeviceContext &oContext, const SRequest &oReque
     const auto vMin = oRequest.vStart, vMax = oRequest.vEnd;
 
     // A linear sample at either edge may read one texel outside the panel.
-    const D3D11_BOX rcCopy{
-        UINT(std::max(0, int(std::floor(vMin.x)) - 1)),
-        UINT(std::max(0, int(std::floor(vMin.y)) - 1)),
-        0,
-        UINT(std::min(iWidth, int(std::ceil(vMax.x)) + 1)),
-        UINT(std::min(iHeight, int(std::ceil(vMax.y)) + 1)),
-        1
-    };
+    const D3D11_BOX rcCopy{UINT(std::max(0, int(std::floor(vMin.x)) - 1)), UINT(std::max(0, int(std::floor(vMin.y)) - 1)), 0, UINT(std::min(iWidth, int(std::ceil(vMax.x)) + 1)), UINT(std::min(iHeight, int(std::ceil(vMax.y)) + 1)), 1};
 
     oContext.PSSetShaderResources(0, 1, &pEmpty);
     oContext.CopySubresourceRegion(pCopy.Get(), 0, rcCopy.left, rcCopy.top, 0, pFrame.Get(), 0, &rcCopy);
@@ -179,12 +172,7 @@ void CBackdropBlur::Filter(ID3D11DeviceContext &oContext, const SRequest &oReque
     auto fnPass = [&](ID3D11ShaderResourceView *pInput, STarget &oTarget, ID3D11PixelShader *pShader, int iPadX, int iPadY)
     {
         const auto vBox = oFilter.vBounds;
-        const D3D11_RECT rcClip{
-            std::max(0, int(std::floor(vBox.x * iHalfWidth)) - iPadX),
-            std::max(0, int(std::floor(vBox.y * iHalfHeight)) - iPadY),
-            std::min(iHalfWidth, int(std::ceil(vBox.z * iHalfWidth)) + iPadX),
-            std::min(iHalfHeight, int(std::ceil(vBox.w * iHalfHeight)) + iPadY)
-        };
+        const D3D11_RECT rcClip{std::max(0, int(std::floor(vBox.x * iHalfWidth)) - iPadX), std::max(0, int(std::floor(vBox.y * iHalfHeight)) - iPadY), std::min(iHalfWidth, int(std::ceil(vBox.z * iHalfWidth)) + iPadX), std::min(iHalfHeight, int(std::ceil(vBox.w * iHalfHeight)) + iPadY)};
 
         oContext.UpdateSubresource(pParams.Get(), 0, nullptr, &oFilter, 0, 0);
         oContext.RSSetScissorRects(1, &rcClip);

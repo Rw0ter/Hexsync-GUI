@@ -83,13 +83,7 @@ void CRoundedPanel::Draw(ImDrawList &oList, ImVec2 vStart, ImVec2 vEnd, ImTextur
     {
         const auto vScreen = ImGui::GetIO().DisplaySize;
 
-        oList.AddImage(
-            hImage,
-            vMin,
-            vMax,
-            {vMin.x / vScreen.x, vMin.y / vScreen.y},
-            {vMax.x / vScreen.x, vMax.y / vScreen.y},
-            clrOpacity);
+        oList.AddImage(hImage, vMin, vMax, {vMin.x / vScreen.x, vMin.y / vScreen.y}, {vMax.x / vScreen.x, vMax.y / vScreen.y}, clrOpacity);
     }
     else
         oList.AddRectFilled(vMin, vMax, clrOpacity);

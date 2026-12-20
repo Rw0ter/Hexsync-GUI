@@ -99,28 +99,29 @@ class CItemSelection
         if (iId == 86)
         {
             // Old presets may still contain a patch index. The selectable list is pins, medals and coins.
-            std::erase_if(
-                vOrder,
-                [&](int iIndex)
-                {
-                    return vCatalog[iIndex].sKey.starts_with("patch_");
-                });
-            std::ranges::stable_sort(
-                vOrder,
-                std::greater<int>{},
-                [&](int iIndex)
-                {
-                    return vCatalog[iIndex].iRank;
-                });
+            const auto fnIsPatch = [&](int iIndex)
+            {
+                return vCatalog[iIndex].sKey.starts_with("patch_");
+            };
+
+            std::erase_if(vOrder, fnIsPatch);
+            const auto fnRank = [&](int iIndex)
+            {
+                return vCatalog[iIndex].iRank;
+            };
+
+            std::ranges::stable_sort(vOrder, std::greater<int>{}, fnRank);
         }
 
         if (iId == 87)
-            std::ranges::stable_sort(
-                vOrder,
-                [&](int iFirst, int iSecond)
-                {
-                    return vCatalog[iFirst].sName < vCatalog[iSecond].sName;
-                });
+        {
+            const auto fnNameLess = [&](int iFirst, int iSecond)
+            {
+                return vCatalog[iFirst].sName < vCatalog[iSecond].sName;
+            };
+
+            std::ranges::stable_sort(vOrder, fnNameLess);
+        }
 
         if (CCatalog::Hands(iId) && iId != 85)
             vOrder.erase(vOrder.begin());
@@ -162,45 +163,50 @@ const vector<int> &CMenu::ItemOrder(int iModel, bool bAgents)
     };
 
     if (bAgents && iTeam)
-        std::ranges::stable_sort(
-            vOrder,
-            std::less<int>{},
-            [](int iId)
-            {
-                constexpr int arrAgentOrder[] = {110, 115, 37, 38, 39, 40, 114, 41, 42};
+    {
+        const auto fnAgentOrder = [](int iId)
+        {
+            constexpr int arrAgentOrder[] = {110, 115, 37, 38, 39, 40, 114, 41, 42};
 
-                return int(std::ranges::find(arrAgentOrder, iId) - std::begin(arrAgentOrder));
-            });
+            return int(std::ranges::find(arrAgentOrder, iId) - std::begin(arrAgentOrder));
+        };
+
+        std::ranges::stable_sort(vOrder, std::less<int>{}, fnAgentOrder);
+    }
 
     if (!sFilter.empty())
     {
-        std::erase_if(
-            vOrder,
-            [&](int iIndex)
-            {
-                const auto &oEntry = bAgents ? pCatalog->vItems[iIndex][0] : vCatalog[iIndex];
+        const auto fnExcluded = [&](int iIndex)
+        {
+            const auto &oEntry = bAgents ? pCatalog->vItems[iIndex][0] : vCatalog[iIndex];
 
-                return !CText::Matches(fnName(iIndex), sFilter) && !CText::Matches(oEntry.sKey, sFilter);
-            });
+            return !CText::Matches(fnName(iIndex), sFilter) && !CText::Matches(oEntry.sKey, sFilter);
+        };
+
+        std::erase_if(vOrder, fnExcluded);
     }
 
     if (iSort == 2)
-        std::ranges::sort(
-            vOrder,
-            [&](int iFirst, int iSecond)
-            {
-                return fnName(iFirst) < fnName(iSecond);
-            });
+    {
+        const auto fnCompareNames = [&](int iFirst, int iSecond)
+        {
+            return fnName(iFirst) < fnName(iSecond);
+        };
+
+        std::ranges::sort(vOrder, fnCompareNames);
+    }
 
     if (iSort == 1)
     {
         if (iModel == 86 || iModel == 87)
-            std::ranges::stable_sort(
-                vOrder,
-                [&](int iFirst, int iSecond)
-                {
-                    return vCatalog[iFirst].sPattern > vCatalog[iSecond].sPattern;
-                });
+        {
+            const auto fnHigherPattern = [&](int iFirst, int iSecond)
+            {
+                return vCatalog[iFirst].sPattern > vCatalog[iSecond].sPattern;
+            };
+
+            std::ranges::stable_sort(vOrder, fnHigherPattern);
+        }
         else
             std::ranges::sort(vOrder, std::greater<int>());
     }
@@ -444,12 +450,7 @@ void CMenu::ItemView(bool bLarge)
         const bool bShared = bBoth && CItemData::StoredModel(*pConfig, *pCatalog, 1 - Team(), iSlot) == iId &&
                              CItemSelection::SameItem(*pConfig, *pCatalog, iId, sPrefix, sOtherItemKey);
 
-        if (bBoth && oItems.Tool(
-                         fLeft + (bLarge ? 37 : 75),
-                         fToolbarY,
-                         0xf560,
-                         "Apply to Both Teams",
-                         bShared ? CTheme::clrAccent : CTheme::clrInk))
+        if (bBoth && oItems.Tool(fLeft + (bLarge ? 37 : 75), fToolbarY, 0xf560, "Apply to Both Teams", bShared ? CTheme::clrAccent : CTheme::clrInk))
         {
             CItemSelection::CopySettings(pConfig->mNumbers, sPrefix, sOtherItemKey);
             CItemSelection::CopySettings(pConfig->mText, sPrefix, sOtherItemKey);
@@ -514,13 +515,7 @@ void CMenu::ItemView(bool bLarge)
         else
         {
             oItems.Panel(rcPick, 7, CTheme::clrField);
-            oItems.ChoicePreview(
-                {fFilterX + 8, fFilterY, 120, 32},
-                "inventory/model",
-                ItemName(iId),
-                CTheme::clrInk,
-                21,
-                oItems.Hover(rcPick));
+            oItems.ChoicePreview({fFilterX + 8, fFilterY, 120, 32}, "inventory/model", ItemName(iId), CTheme::clrInk, 21, oItems.Hover(rcPick));
             oItems.Icon(fFilterX + 138, fFilterY + 16, 0xf078, CTheme::clrInk, 12);
         }
 
@@ -598,10 +593,7 @@ void CMenu::ItemView(bool bLarge)
         oItems.Panel(rcArea, 11, CColor::Mix(clrIdle, clrHovered, fGlow));
 
         if (bCollectible)
-            Artwork(
-                oCellFinish.sIcon,
-                iId == 87 ? SBox{rcArea.Mid() - 55, rcArea.Cy() - 48, 110, 90}
-                          : SBox{rcArea.Mid() - 61, rcArea.Cy() - 51, 122, 99});
+            Artwork(oCellFinish.sIcon, iId == 87 ? SBox{rcArea.Mid() - 55, rcArea.Cy() - 48, 110, 90} : SBox{rcArea.Mid() - 61, rcArea.Cy() - 51, 122, 99});
         else
             oItems.Picture(oCellFinish.sIcon, bAgent ? rcArea.In(10.f) : SBox{rcArea.Mid() - 66, rcArea.Cy() - 51, 132, 99});
 
@@ -619,12 +611,7 @@ void CMenu::ItemView(bool bLarge)
         auto &fTimer = mMotion["item-label/" + to_string(iCell)];
 
         fTimer = bHover ? fTimer + fDelta : 0;
-        oItems.Marquee(
-            {rcArea.fX, rcArea.Bottom(), rcArea.fWidth - 4, 30},
-            bAgent ? ItemName(iIndex) : oCellFinish.sName,
-            CTheme::clrWhite,
-            19,
-            fTimer);
+        oItems.Marquee({rcArea.fX, rcArea.Bottom(), rcArea.fWidth - 4, 30}, bAgent ? ItemName(iIndex) : oCellFinish.sName, CTheme::clrWhite, 19, fTimer);
 
         if (bHover)
         {
@@ -664,13 +651,7 @@ void CMenu::ItemPane(SPopup &oPopup)
         const auto sKey = CItemData::StickerKey(oPopup.sKey, oPopup.iIndex);
 
         oItems.Text(rcBounds.fX + 15, rcBounds.fY + 20, "Stickers", CTheme::clrWhite, 22, 0, pBold);
-        oItems.Text(
-            rcBounds.Right() - 54,
-            rcBounds.fY + 20,
-            (Effective("$Language") ? "槽位 " : "Slot ") + to_string(oPopup.iIndex + 1),
-            CTheme::clrAccent,
-            20,
-            1);
+        oItems.Text(rcBounds.Right() - 54, rcBounds.fY + 20, (Effective("$Language") ? "槽位 " : "Slot ") + to_string(oPopup.iIndex + 1), CTheme::clrAccent, 20, 1);
 
         if (oItems.Tool(rcBounds.Right() - 24, rcBounds.fY + 21, 0xf2ed, "Clear slot", CTheme::clrRed))
         {
@@ -841,15 +822,7 @@ void CMenu::ItemOptions(SPopup &oPopup)
             if (ImGui::GetActiveID() == ImGui::GetID(("##" + sField).c_str()))
                 ImGui::ClearActiveID();
 
-            oItems.Literal(
-                rcArea.fX + 7,
-                rcArea.Cy(),
-                CItemData::CounterText(oConfig, sField),
-                CTheme::clrDim,
-                21,
-                0,
-                nullptr,
-                rcArea.fWidth - 14);
+            oItems.Literal(rcArea.fX + 7, rcArea.Cy(), CItemData::CounterText(oConfig, sField), CTheme::clrDim, 21, 0, nullptr, rcArea.fWidth - 14);
 
             return;
         }
@@ -964,11 +937,7 @@ void CMenu::ItemOptions(SPopup &oPopup)
 
     // Keep the stored keys stable when disambiguating the two overlay labels.
     fnRow(434, fnStyle("Model"), "Model0", bChinese ? "设置预览物品的材质。" : "Sets the material of the preview item.");
-    fnRow(
-        473.5f,
-        fnStyle(bChinese ? "模型叠加层" : "Model Overlay"),
-        "Overlay1",
-        bChinese ? "在预览物品上叠加第二层材质。" : "Applies a second material over the preview item.");
+    fnRow(473.5f, fnStyle(bChinese ? "模型叠加层" : "Model Overlay"), "Overlay1", bChinese ? "在预览物品上叠加第二层材质。" : "Applies a second material over the preview item.");
     fnRow(513, fnStyle("Arms"), "Arms2", pszSavedOnly);
     fnRow(552.5f, fnStyle(bChinese ? "手臂叠加层" : "Arms Overlay"), "Overlay3", pszSavedOnly);
     fnRow(591.5f, pUi->Toggle("Colorize StatTrak", {.iColor = 0xffffff}));

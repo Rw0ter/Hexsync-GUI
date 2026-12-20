@@ -41,12 +41,12 @@ struct SHotkeyList
         for (auto &[sUnusedKey, oEntry] : mRows)
             oEntry.fAlpha = oEntry.oVisibility.Update(oEntry.bPresent ? 1.f : 0.f, dNow, oEntry.bPresent ? .16f : .14f);
 
-        std::erase_if(
-            mRows,
-            [](const auto &oRow)
-            {
-                return !oRow.second.bPresent && oRow.second.fAlpha <= 0;
-            });
+        const auto fnExpired = [](const auto &oRow)
+        {
+            return !oRow.second.bPresent && oRow.second.fAlpha <= 0;
+        };
+
+        std::erase_if(mRows, fnExpired);
     }
 };
 
@@ -238,12 +238,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
         float fHeight = pControls->Animate("bind-hover/" + sName, bSelected || pControls->Hover(rcStrip) ? 1.f : 0.f, 23);
         const float fRecording = pControls->Animate("bind-record/" + sName, bSelected ? 1.f : 0.f, 23);
 
-        pControls->Fill(
-            rcStrip,
-            CColor::Alpha(
-                CColor::Mix(CMenuStyle::Hover(), CColor::Themed(CColor::Rgb(0xffffff, 22), CColor::Rgb(0x243359, 29)), fRecording),
-                fHeight),
-            11.72f);
+        pControls->Fill(rcStrip, CColor::Alpha(CColor::Mix(CMenuStyle::Hover(), CColor::Themed(CColor::Rgb(0xffffff, 22), CColor::Rgb(0x243359, 29)), fRecording), fHeight), 11.72f);
 
         return CColor::Mix(clrBase, clrBase == clrDanger ? CTheme::clrRed : clrBright, fHeight);
     };
@@ -259,15 +254,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
 
         const bool bParent = oPopup.eType == Context;
 
-        pControls->Text(
-            rcBounds.fX + (bParent ? 63 : 64),
-            fCenterY - (bParent ? .5f : 0),
-            sName,
-            clrTint,
-            fLabelSize,
-            0,
-            nullptr,
-            rcBounds.fWidth - 75);
+        pControls->Text(rcBounds.fX + (bParent ? 63 : 64), fCenterY - (bParent ? .5f : 0), sName, clrTint, fLabelSize, 0, nullptr, rcBounds.fWidth - 75);
 
         return pControls->Click(rcStrip);
     };
@@ -303,17 +290,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
             pControls->Panel(rcArea, 7, CColor::Mix(CTheme::clrField, CMenuStyle::FieldHovered(), fHover));
         }
 
-        pControls->Literal(
-            rcArea.Mid() - (bCompact ? 0.f : .3125f),
-            rcArea.Cy(),
-            sLabel,
-            bCompact     ? clrNormal
-            : bCapturing ? CTheme::clrAccent
-                         : CTheme::clrInk,
-            fSize,
-            .5f,
-            nullptr,
-            rcArea.fWidth - 6);
+        pControls->Literal(rcArea.Mid() - (bCompact ? 0.f : .3125f), rcArea.Cy(), sLabel, bCompact     ? clrNormal : bCapturing ? CTheme::clrAccent : CTheme::clrInk, fSize, .5f, nullptr, rcArea.fWidth - 6);
 
         if (pControls->Click(bCompact ? fnRow(rcArea.Cy()) : rcArea))
             sCapture = bCapturing ? "" : sId;
@@ -368,13 +345,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
                 auto clrTint = fnHighlight(rcStrip, sKey, clrNormal);
 
                 CHotkeyIcons::Key(oItems, rcBounds.fX + 34.4f, fCenterY - .5f, clrTint);
-                pControls->ChoicePreview(
-                    {rcBounds.fX + 63, rcStrip.fY - .5f, rcStrip.fWidth - 83, rcStrip.fHeight},
-                    "bind/" + sKey,
-                    oEntry.sLabel,
-                    clrTint,
-                    fLabelSize,
-                    oEntry.bPresent && pControls->Hover(rcStrip));
+                pControls->ChoicePreview({rcBounds.fX + 63, rcStrip.fY - .5f, rcStrip.fWidth - 83, rcStrip.fHeight}, "bind/" + sKey, oEntry.sLabel, clrTint, fLabelSize, oEntry.bPresent && pControls->Hover(rcStrip));
                 pControls->Icon(rcStrip.Right() - 22, fCenterY - .75f, 0xf054, clrBright, 14.5f);
 
                 if (oEntry.bPresent && iDepth + 1 < int(vPopups.size()))
@@ -480,15 +451,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
                 pControls->Icon(rcButton.fX + 18, fCenterY, 0xf205, clrTint, 17);
 
             if (fWidth > 0 && rcButton.fWidth > 36)
-                pControls->Text(
-                    rcButton.fX + 36,
-                    fCenterY,
-                    bHold ? "Hold" : "Toggle",
-                    CColor::Alpha(clrTint, fWidth),
-                    fLabelSize,
-                    0,
-                    nullptr,
-                    rcButton.fWidth - 36);
+                pControls->Text(rcButton.fX + 36, fCenterY, bHold ? "Hold" : "Toggle", CColor::Alpha(clrTint, fWidth), fLabelSize, 0, nullptr, rcButton.fWidth - 36);
         };
 
         const float fHoldWidth = 37 + 44 * fMix;
@@ -687,15 +650,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
 
             for (const auto &sName : CControls::Mark()->Split("Feature|Key|Mode|Visibility|New Value"))
             {
-                pControls->Text(
-                    fStart + (iColumn + .5f) * fStep - 1,
-                    fTop + 18.875f,
-                    sName,
-                    CTheme::clrWhite,
-                    22.5f,
-                    .5f,
-                    pHeadingFont,
-                    fStep - 8);
+                pControls->Text(fStart + (iColumn + .5f) * fStep - 1, fTop + 18.875f, sName, CTheme::clrWhite, 22.5f, .5f, pHeadingFont, fStep - 8);
                 ++iColumn;
                 pControls->Fill({roundf(fStart + iColumn * fStep), fTop + 8, 1, fCurrentHeight - 16}, CTheme::clrLine);
             }
@@ -724,14 +679,7 @@ void CMenu::HotkeyPane(SPopup &oPopup)
 
                 rcCaption.fX -= .4375f;
                 rcCaption.fY -= .125f;
-                pControls->ChoicePreview(
-                    rcCaption,
-                    sId + "feature",
-                    oSetting.sLabel,
-                    bOver ? CTheme::clrWhite : CTheme::clrInk,
-                    22.25f,
-                    bOver,
-                    .5f);
+                pControls->ChoicePreview(rcCaption, sId + "feature", oSetting.sLabel, bOver ? CTheme::clrWhite : CTheme::clrInk, 22.25f, bOver, .5f);
 
                 if (pControls->Click(rcFeature))
                     BindEditor(oSetting, sId);

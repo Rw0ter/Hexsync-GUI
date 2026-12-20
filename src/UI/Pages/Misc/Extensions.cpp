@@ -47,12 +47,7 @@ void CMenu::ExtensionsView()
     const bool bFocusSearch = oItems.Click({rcSearch.fX, rcSearch.fY, 39, rcSearch.fHeight}) || bFocus;
 
     bFocus = bSearch = false;
-    oItems.Input(
-        {rcSearch.fX + 39, rcSearch.fY, rcSearch.fWidth - 39, rcSearch.fHeight},
-        "extensions/filter",
-        sExtensionsFilter,
-        "",
-        bFocusSearch);
+    oItems.Input({rcSearch.fX + 39, rcSearch.fY, rcSearch.fWidth - 39, rcSearch.fHeight}, "extensions/filter", sExtensionsFilter, "", bFocusSearch);
 
     if (sExtensionsFilter.empty())
         oItems.Text(60.8f, 87.8f, "Search", CTheme::clrDim, fSize);
@@ -86,16 +81,8 @@ void CMenu::ExtensionsView()
         }
     };
 
-    fnRow(
-        iExtensionsState,
-        {{{15.5f, 117, 47.5f, 36.5f}, "All", 40},
-            {{71.75f, 117, 77.5f, 36.5f}, "Active", 110.1f},
-            {{157.5f, 117, 90, 36.5f}, "Expired", 202.5f}});
-    fnRow(
-        iExtensionsVisibility,
-        {{{15.5f, 162, 47.5f, 36.5f}, "All", 40},
-            {{70.5f, 162, 115.25f, 36.5f}, "Favorites", 105.1f, 0xf005, CColor::Rgb(0xc29c62)},
-            {{202.5f, 162, 100, 36.5f}, "Hidden", 235.9f, 0xf070, CTheme::clrMuted}});
+    fnRow(iExtensionsState, {{{15.5f, 117, 47.5f, 36.5f}, "All", 40}, {{71.75f, 117, 77.5f, 36.5f}, "Active", 110.1f}, {{157.5f, 117, 90, 36.5f}, "Expired", 202.5f}});
+    fnRow(iExtensionsVisibility, {{{15.5f, 162, 47.5f, 36.5f}, "All", 40}, {{70.5f, 162, 115.25f, 36.5f}, "Favorites", 105.1f, 0xf005, CColor::Rgb(0xc29c62)}, {{202.5f, 162, 100, 36.5f}, "Hidden", 235.9f, 0xf070, CTheme::clrMuted}});
 
     oItems.Text(15.8f, 222, "INSTALLED", CTheme::clrDim, 16.84f);
     oItems.Text(12.25f, 244, "No matching extensions", clrLabel, 22.38f);

@@ -16,12 +16,7 @@ void CMenu::SoundPanel(SPopup &oPopup)
         mScroll[sId] = mMotion["scroll" + sId] = 0;
     };
 
-    if (pItems->Tool(
-            rcBounds.fX + 242,
-            rcBounds.fY + 25,
-            0xf001,
-            oPopup.iIndex == 1 ? "Show all sounds" : "Show selected sounds",
-            oPopup.iIndex == 1 ? CTheme::clrAccent : CTheme::clrInk))
+    if (pItems->Tool(rcBounds.fX + 242, rcBounds.fY + 25, 0xf001, oPopup.iIndex == 1 ? "Show all sounds" : "Show selected sounds", oPopup.iIndex == 1 ? CTheme::clrAccent : CTheme::clrInk))
         fnMode(1);
 
     if (pItems->Tool(rcBounds.fX + 282, rcBounds.fY + 25, 0xf021, "Refresh list"))
@@ -30,12 +25,7 @@ void CMenu::SoundPanel(SPopup &oPopup)
         Toast("List refreshed");
     }
 
-    if (pItems->Tool(
-            rcBounds.fX + 322,
-            rcBounds.fY + 25,
-            0xf07b,
-            "Built-in Sounds",
-            oPopup.iIndex == 2 ? CTheme::clrAccent : CTheme::clrInk))
+    if (pItems->Tool(rcBounds.fX + 322, rcBounds.fY + 25, 0xf07b, "Built-in Sounds", oPopup.iIndex == 2 ? CTheme::clrAccent : CTheme::clrInk))
         fnMode(2);
 
     vector<int> vVisibleSounds;
@@ -106,12 +96,7 @@ void CMenu::SoundPanel(SPopup &oPopup)
                 sHint = CSoundSettings::arrMarks[iMarkIndex].pszLabel;
             }
 
-            pItems->Icon(
-                rcTarget.Mid(),
-                rcTarget.Cy(),
-                CSoundSettings::arrMarks[iMarkIndex].iIcon,
-                CColor::Mix(pItems->Hover(rcTarget) ? CTheme::clrWhite : CTheme::clrMuted, CTheme::clrAccent, fIconActive),
-                16);
+            pItems->Icon(rcTarget.Mid(), rcTarget.Cy(), CSoundSettings::arrMarks[iMarkIndex].iIcon, CColor::Mix(pItems->Hover(rcTarget) ? CTheme::clrWhite : CTheme::clrMuted, CTheme::clrAccent, fIconActive), 16);
             RightClick(rcTarget, oField);
 
             if (!pItems->Click(rcTarget))

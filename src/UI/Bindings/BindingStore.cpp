@@ -28,15 +28,7 @@ vector<string> CBindingStore::Keys(const string &sTarget, int iItem) const
 
 SSetting CBindingStore::Describe(const string &sId) const
 {
-    SSetting oSetting{
-        Text(sId),
-        Text(sId + "name"),
-        EKind(std::clamp(oConfig.Number(sId + "type"), 0, 5)),
-        oConfig.Number(sId + "default"),
-        oConfig.Number(sId + "max"),
-        Text(sId + "unit"),
-        CControls::Mark()->Split(Text(sId + "choices"))
-    };
+    SSetting oSetting{Text(sId), Text(sId + "name"), EKind(std::clamp(oConfig.Number(sId + "type"), 0, 5)), oConfig.Number(sId + "default"), oConfig.Number(sId + "max"), Text(sId + "unit"), CControls::Mark()->Split(Text(sId + "choices"))};
 
     oSetting.iItemMask = oConfig.Number(sId + "item");
 

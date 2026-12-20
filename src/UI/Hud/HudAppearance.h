@@ -97,10 +97,7 @@ struct CHudEdgeShadow
                 const float fFalloff = Smooth(.5f - .5f * fDistance / fReach);
                 const auto clrOpacity = Color(roundf((clrColor >> 24) * fOutside * fFalloff));
 
-                oDraw.PrimWriteVtx(
-                    {fX + fNx * fCurrentRadius, fY + fNy * fCurrentRadius},
-                    vUV,
-                    (clrColor & 0xffffff) | (clrOpacity << 24));
+                oDraw.PrimWriteVtx({fX + fNx * fCurrentRadius, fY + fNy * fCurrentRadius}, vUV, (clrColor & 0xffffff) | (clrOpacity << 24));
             }
 
             for (int iColumn = 0; iColumn < iBands - 1; ++iColumn)
@@ -145,12 +142,7 @@ struct CHudPainter
         // The slider attenuates the tint and shadow. Active rows keep a
         // fully sampled backdrop until the background is disabled.
         if (fBackground > 0)
-            Plate(
-                rcBox,
-                fRadius,
-                5 * fUnit,
-                CColor::Alpha(CColor::Rgb(0, 128), fBackground),
-                CColor::Alpha(CColor::Rgb(0, 204), fBackground));
+            Plate(rcBox, fRadius, 5 * fUnit, CColor::Alpha(CColor::Rgb(0, 128), fBackground), CColor::Alpha(CColor::Rgb(0, 204), fBackground));
 
         Stripe(rcBox, fUnit, clrLine, fLine);
     }
@@ -169,8 +161,7 @@ struct CHudPainter
         oPaint.fReach = 5 * fUnit * fScale;
         oPaint.fOpacity = fAlpha * fOpacity;
 
-        oGraphics.Panel()
-            .Draw(oDraw, oItems.Pos(rcBox.fX - fRadius, rcBox.fY), oItems.Pos(rcBox.fX + fRadius, rcBox.Bottom()), 0, oPaint);
+        oGraphics.Panel() .Draw(oDraw, oItems.Pos(rcBox.fX - fRadius, rcBox.fY), oItems.Pos(rcBox.fX + fRadius, rcBox.Bottom()), 0, oPaint);
     }
 
     void Chip(SBox rcBox, float fRadius, Color clrBackground, float fOpacity) const
@@ -185,14 +176,7 @@ struct CHudPainter
             const auto vStart = oItems.Pos(rcBox.fX, rcBox.fY), vEnd = oItems.Pos(rcBox.Right(), rcBox.Bottom());
             const auto vScreen = ImGui::GetIO().DisplaySize;
 
-            oDraw.AddImageRounded(
-                hImage,
-                vStart,
-                vEnd,
-                {vStart.x / vScreen.x, vStart.y / vScreen.y},
-                {vEnd.x / vScreen.x, vEnd.y / vScreen.y},
-                CColor::Alpha(IM_COL32_WHITE, fCoverage),
-                fRadius * fScale);
+            oDraw.AddImageRounded(hImage, vStart, vEnd, {vStart.x / vScreen.x, vStart.y / vScreen.y}, {vEnd.x / vScreen.x, vEnd.y / vScreen.y}, CColor::Alpha(IM_COL32_WHITE, fCoverage), fRadius * fScale);
         }
 
         oItems.Fill(rcBox, CColor::Alpha(clrBackground, 64.f / 255.f * fOpacity), fRadius);
@@ -208,13 +192,7 @@ struct CHudPainter
         const auto vStart = oItems.Pos(rcBounds.fX, rcBounds.fY), vEnd = oItems.Pos(rcBounds.Right(), rcBounds.Bottom());
 
         oDraw.PushClipRectFullScreen();
-        CHudEdgeShadow::Paint(
-            oDraw,
-            vStart,
-            vEnd,
-            fRadius * fScale,
-            9 * 1.25f * fUnit * fScale,
-            CColor::Alpha(CHudTitle::Shadow(), fCoverage * fAlpha));
+        CHudEdgeShadow::Paint(oDraw, vStart, vEnd, fRadius * fScale, 9 * 1.25f * fUnit * fScale, CColor::Alpha(CHudTitle::Shadow(), fCoverage * fAlpha));
         oDraw.PopClipRect();
         oItems.Fill(rcBounds, CColor::Alpha(clrTint, 128.f / 255.f), fRadius);
         oItems.Border(rcBounds, fRadius, CHudTitle::Edge(clrTint));

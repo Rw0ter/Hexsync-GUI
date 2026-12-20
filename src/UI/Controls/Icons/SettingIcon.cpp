@@ -4,8 +4,7 @@
 
 // Faces are centered on a 20-unit column. Custom symbols
 // use the same origin, scale and opacity as their adjacent text and switches.
-void CItems::DrawSettingIcon(
-    ImDrawList *pDraw, const SSetting &oField, float fLeft, float fCenterY, float fScale, float fAlpha, Color clrInk)
+void CItems::DrawSettingIcon(ImDrawList *pDraw, const SSetting &oField, float fLeft, float fCenterY, float fScale, float fAlpha, Color clrInk)
 {
     // Palette rows use a slightly narrower gutter than the full option rows.
     if (oField.eType == Slider && oField.sKey.starts_with("3//MISCELLANEOUS/Bullet Impacts/"))
@@ -296,11 +295,7 @@ void CItems::DrawSettingIcon(
             const float fDeltaY = fDeltaX == 0 ? -1.f : 1.f;
 
             pDraw->PathLineTo(fnPoint(fDeltaX + .8f, 6.4f + fDeltaY));
-            pDraw->PathBezierCubicCurveTo(
-                fnPoint(fDeltaX + 3.3f, 2.2f + fDeltaY),
-                fnPoint(fDeltaX - 3.3f, -1.7f + fDeltaY),
-                fnPoint(fDeltaX - .8f, -6.4f + fDeltaY),
-                13);
+            pDraw->PathBezierCubicCurveTo(fnPoint(fDeltaX + 3.3f, 2.2f + fDeltaY), fnPoint(fDeltaX - 3.3f, -1.7f + fDeltaY), fnPoint(fDeltaX - .8f, -6.4f + fDeltaY), 13);
             pDraw->PathStroke(clrTint, 2.8f * fScale);
         }
 

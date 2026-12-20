@@ -243,12 +243,12 @@ void CMenu::DrawModel(SBox rcArea, int iModel, int iSkin, const string &sPrefix,
         }
     };
 
-    fnDecals(
-        sPrefix,
-        [&](const string &sKey)
-        {
-            return oConfig.Number(sKey);
-        });
+    const auto fnReadValue = [&](const string &sKey)
+    {
+        return oConfig.Number(sKey);
+    };
+
+    fnDecals(sPrefix, fnReadValue);
 
     if (sPrefix == "portrait" && iHolding >= 0)
     {
@@ -267,12 +267,12 @@ void CMenu::DrawModel(SBox rcArea, int iModel, int iSkin, const string &sPrefix,
         oInfo.fSeed = float(Effective(sKey + "Seed"));
         oInfo.fWear = Effective(sKey + "Wear") * .01f;
         fnColors(iId, oInfo.iFinish, sKey, oInfo.arrColors, oInfo.uColor);
-        fnDecals(
-            sKey,
-            [&](const string &sName)
-            {
-                return Effective(sName);
-            });
+        const auto fnReadEffective = [&](const string &sName)
+        {
+            return Effective(sName);
+        };
+
+        fnDecals(sKey, fnReadEffective);
     }
 
     float fHeight = CModelPreview::ModelHeight(rcArea, iModel, bLargeWindow);
@@ -285,9 +285,7 @@ void CMenu::DrawModel(SBox rcArea, int iModel, int iSkin, const string &sPrefix,
 
     if (!CCatalog::Mesh(iModel))
     {
-        oItems.Picture(
-            pCatalog->vItems[iModel][iSkin].sIcon,
-            {rcArea.Mid() - fHeight / 2, rcArea.Cy() - fHeight / 2, fHeight, fHeight});
+        oItems.Picture(pCatalog->vItems[iModel][iSkin].sIcon, {rcArea.Mid() - fHeight / 2, rcArea.Cy() - fHeight / 2, fHeight, fHeight});
 
         return;
     }
@@ -362,15 +360,7 @@ void CMenu::DrawModel(SBox rcArea, int iModel, int iSkin, const string &sPrefix,
         if (Effective(sPrefix + "Colorize StatTrak"))
             clrTint = Effective(sPrefix + "Colorize StatTrak.rgb", CColor::Rgb(0xffffff));
 
-        oItems.Text(
-            rcBounds.fX + 9,
-            rcBounds.Cy(),
-            "ST   " + CItemData::CounterText(oConfig, sPrefix + "value"),
-            clrTint,
-            18,
-            0,
-            nullptr,
-            97);
+        oItems.Text(rcBounds.fX + 9, rcBounds.Cy(), "ST   " + CItemData::CounterText(oConfig, sPrefix + "value"), clrTint, 18, 0, nullptr, 97);
     }
 
     oItems.EndClip();

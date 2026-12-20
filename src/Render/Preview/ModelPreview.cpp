@@ -372,12 +372,14 @@ ImTextureID CGraphics::Preview(const SSurface &oSubject)
         pDeviceContext->ResolveSubresource(pScene.Get(), 0, pSamples.Get(), 0, DXGI_FORMAT_R8G8B8A8_UNORM);
 
     if (mTextures.size() > 110)
-        std::erase_if(
-            mTextures,
-            [](auto &oEntry)
-            {
-                return oEntry.second.iFrame + 2 < ImGui::GetFrameCount();
-            });
+    {
+        const auto fnExpired = [](auto &oEntry)
+        {
+            return oEntry.second.iFrame + 2 < ImGui::GetFrameCount();
+        };
+
+        std::erase_if(mTextures, fnExpired);
+    }
 
     return (ImTextureID)pPreview.Get();
 }

@@ -5,7 +5,7 @@
 
 bool CConfig::ValidName(const string &sName)
 {
-    if (sName.empty() || sName.size() > 54 || sName.front() == ' ' || sName.back() == ' ')
+    if (sName.empty() || sName.size() > nMaxPresetBytes || sName.front() == ' ' || sName.back() == ' ')
         return false;
 
     for (unsigned char chValue : sName)
@@ -125,7 +125,7 @@ bool CConfig::AddPreset(const string &sSource)
 {
     string sBase = sSource.empty() ? "Unnamed" : sSource + " copy";
 
-    if (sBase.size() > 50)
+    if (sBase.size() > nMaxPresetBytes - 4)
         sBase = "Unnamed";
 
     string sName = sBase;

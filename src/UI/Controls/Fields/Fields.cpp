@@ -49,9 +49,9 @@ int CItems::Value(const SSetting &oSetting)
     return oSetting.eType == Swatch ? iValue : clamp(iValue, oSetting.eType == Slider ? Minimum(oSetting) : 0, oSetting.iMax);
 }
 
-string CItems::Display(const SSetting &oSetting, int iValue)
+string CItems::Display(const SSetting &oSetting, int iValue, EValueView eView)
 {
-    if (oSetting.sKey.ends_with("/Watermark/Items"))
+    if (eView != EValueView::Binding && oSetting.sKey.ends_with("/Watermark/Items"))
         return "Select";
 
     if (oSetting.eType == Switch)
@@ -81,23 +81,38 @@ string CItems::Display(const SSetting &oSetting, int iValue)
     if (oSetting.eType == Swatch)
         return format("#{:02X}{:02X}{:02X}", iValue & 255, (iValue >> 8) & 255, (iValue >> 16) & 255);
 
-    bool bChinese = oHost.Effective("$Language") != 0;
-    bool bInitials =
-        !bChinese && iValue > 0 &&
-        ((oSetting.sLabel == "Dimming" && (iValue & (iValue - 1))) || oSetting.sKey == "5//FEATURES/Automatic Purchase/Items");
+    const bool bChinese = oHost.Effective("$Language") != 0;
+    const bool bMultiple = iValue > 0 && (iValue & (iValue - 1)) != 0;
+    const bool bCompact = eView == EValueView::Compact &&
+                          (oSetting.sLabel == "Retreat Mode" || oSetting.sLabel == "Expected Damage" ||
+                              (bMultiple && (oSetting.sKey == "3//HUD/Scope Overlay/Selection" ||
+                                                oSetting.sLabel == "Disable Overhead" || oSetting.sLabel == "Shimmer")));
+    const bool bInitials = !bChinese && (bCompact || (bMultiple && (eView == EValueView::Binding || oSetting.sLabel == "Dimming")) ||
+                                           oSetting.sKey == "5//FEATURES/Automatic Purchase/Items");
     string sSelection;
 
-    for (int iIndex = 0; iIndex < (int)oSetting.vChoices.size(); iIndex++)
-        if (iValue & (1 << iIndex))
-        {
-            if (!sSelection.empty())
-                sSelection += bChinese ? "、" : ", ";
+    for (size_t nIndex = 0; nIndex < oSetting.vChoices.size() && nIndex < 31; ++nIndex)
+    {
+        const auto &sChoice = oSetting.vChoices[nIndex];
 
-            if (bInitials)
-                sSelection += oSetting.vChoices[iIndex].substr(0, 1);
-            else
-                sSelection += bChinese ? CLanguage::Text(oSetting.vChoices[iIndex]) : oSetting.vChoices[iIndex];
+        if (!(iValue & (1 << nIndex)) || sChoice.empty())
+            continue;
+
+        if (!sSelection.empty())
+            sSelection += bChinese ? "、" : ", ";
+
+        if (bInitials)
+        {
+            size_t nEnd = 1;
+
+            while (nEnd < sChoice.size() && (sChoice[nEnd] & 0xc0) == 0x80)
+                ++nEnd;
+
+            sSelection.append(sChoice, 0, nEnd);
         }
+        else
+            sSelection += bChinese ? CLanguage::Text(sChoice) : sChoice;
+    }
 
     return sSelection.empty() ? "Select" : sSelection;
 }
@@ -111,14 +126,8 @@ void CItems::SwitchAt(SBox rcArea, const string &sKey, bool bOn)
     float fProgress = Ease("check" + sKey, float(bOn), float(bOn));
     float fHover = Ease("check-hover/" + sKey, float(Hover(rcArea)));
 
-    Fill(
-        rcTrack,
-        CColor::Mix(CMenuStyle::ToggleOff(), CColor::Mix(CTheme::clrAccent, CMenuStyle::AccentHovered(), fHover), fProgress),
-        fRadius);
-    Dot(rcTrack.fX + fRadius + fProgress * (rcTrack.fWidth - 2 * fRadius),
-        rcTrack.Cy(),
-        fRadius - 2 * fSwitchScale,
-        CColor::Mix(CMenuStyle::ThumbOff(), CColor::Rgb(0xffffff), fProgress));
+    Fill(rcTrack, CColor::Mix(CMenuStyle::ToggleOff(), CColor::Mix(CTheme::clrAccent, CMenuStyle::AccentHovered(), fHover), fProgress), fRadius);
+    Dot(rcTrack.fX + fRadius + fProgress * (rcTrack.fWidth - 2 * fRadius), rcTrack.Cy(), fRadius - 2 * fSwitchScale, CColor::Mix(CMenuStyle::ThumbOff(), CColor::Rgb(0xffffff), fProgress));
 }
 
 void CItems::FinishNumber(bool bCancel)
@@ -221,14 +230,7 @@ void CItems::Bar(SBox rcArea, const SSetting &oSetting, bool bCompact, float fTe
         {
             const float fX = SCardRows::Snap(rcEntry.Right() - fNumberWidth - 7.f) + .19f;
 
-            Text(
-                fX,
-                rcArea.Cy() + fTextOffset,
-                sLabel,
-                CColor::Mix(CTheme::clrInk, CTheme::clrWhite, .55f),
-                fNumberSize,
-                0,
-                pNumberFont);
+            Text(fX, rcArea.Cy() + fTextOffset, sLabel, CColor::Mix(CTheme::clrInk, CTheme::clrWhite, .55f), fNumberSize, 0, pNumberFont);
         }
 
         rcArea.fWidth -= fEntryWidth + 8;
