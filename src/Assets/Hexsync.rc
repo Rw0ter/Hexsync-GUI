@@ -7,11 +7,7 @@
 
 107 RCDATA "assets/Studio.bin"
 
-#ifdef HEXSYNC_CUSTOM_AVATAR
 108 RCDATA "assets/Avatar.jpg"
-#else
-108 RCDATA "assets/Hexsync.png"
-#endif
 109 RCDATA "assets/Detach.png"
 110 RCDATA "assets/StudioDetails.bin"
 111 RCDATA "assets/Esp.bin"
@@ -29,9 +25,33 @@
 123 RCDATA "assets/Finishes.bin"
 130 RCDATA "assets/Collectibles.bin"
 131 RCDATA "assets/Equipment.bin"
-#ifdef HEXSYNC_CUSTOM_BACKDROP
 124 RCDATA "assets/Backdrop.jpg"
-#else
-124 RCDATA "assets/Hexsync.png"
-#endif
+125 RCDATA "assets/NotoSans-Medium.ttf"
 1 ICON "assets/Hexsync.ico"
+
+1 VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Hexsync GUI"
+            VALUE "FileVersion", "3.0.0.0"
+            VALUE "InternalName", "Hexsync"
+            VALUE "OriginalFilename", "Hexsync.exe"
+            VALUE "ProductName", "Hexsync GUI"
+            VALUE "ProductVersion", "3.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

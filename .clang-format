@@ -1,4 +1,25 @@
 BasedOnStyle: Microsoft
-ColumnLimit: 146
-AllowShortFunctionsOnASingleLine: Inline
-AllowShortIfStatementsOnASingleLine: WithoutElse
+IndentWidth: 4
+ColumnLimit: 132
+SortIncludes: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortLambdasOnASingleLine: None
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+BreakBeforeBraces: Allman
+SeparateDefinitionBlocks: Always
+FixNamespaceComments: false
+BinPackArguments: false
+BinPackParameters: false
+KeepEmptyLines:
+  AtStartOfBlock: false
+  AtStartOfFile: false
+  AtEndOfFile: false
+AlignAfterOpenBracket: false
+BreakAfterOpenBracketBracedList: true
+BreakAfterOpenBracketFunction: true
+BreakBeforeCloseBracketBracedList: true
+AllowAllArgumentsOnNextLine: false
+BreakStringLiterals: false

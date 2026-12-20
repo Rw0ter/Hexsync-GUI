@@ -1,105 +1,197 @@
 #pragma once
-#include "UI/Types.h"
+
+#include "UI/Core/Types.h"
+#include "UI/Core/Scope.h"
+#include "UI/Motion/Tween.h"
+#include <cmath>
+#include <map>
+#include <span>
+
 class CMenu;
+
+struct SControlText
+{
+    static float ChoiceSize(const SSetting &oField);
+    static constexpr float fLabel = 18.f * 1.25f;
+    static constexpr float fPreview = 17.706f * 1.25f;
+    static constexpr float fNumber = 14.982f * 1.25f;
+};
+
+struct SCardRows
+{
+    static constexpr float fPitch = 48.4f;
+    static constexpr float fHeight = 47.f;
+
+    static float Snap(float fValue)
+    {
+        return roundf(fValue / 1.25f) * 1.25f;
+    }
+
+    static float Center(float fTop)
+    {
+        return Snap(fTop + 11.65f) + 11.56f;
+    }
+};
+
 class CItems
 {
-    CMenu &Host;
+    CMenu &oHost;
     string sNumberKey, sNumber;
     bool bNumberFocus = false, bBarHint = false, bLiteral = false;
-    Setting NumberEdit;
-    Box NumberBox;
-    ImVec2 measuredHint{};
+    SSetting oNumberEdit;
+    SBox rcNumberBox;
+    ImVec2 vMeasuredHint{};
     friend class CMenu;
-    explicit CItems(CMenu &owner) : Host(owner) {}
-    struct PreviewMotion
-    {
-        string text;
-        int frame = -1;
-        float seconds = 0;
-    };
-    std::map<string, PreviewMotion> previews;
-    void ChoicePreview(Box area, const string &key, const string &text, Color tint, float size, bool hovered, float align = 0,
-                       float stretch = 1);
-    void ScrollText(Box area, const string &text, Color tint, float size, float width, float offset, float stretch = 1);
-    void Describe(Box anchor, const Setting &field, bool compact);
-    static bool PairedColor(const string &key);
-    static Color GradientEnd(const string &key);
-    inline static thread_local CMenu *Current = nullptr;
-    class Scope
-    {
-        CMenu *Previous;
 
-      public:
-        explicit Scope(CMenu &menu) : Previous(std::exchange(Current, &menu)) {}
-        ~Scope() { Current = Previous; }
-        Scope(const Scope &) = delete;
-        Scope &operator=(const Scope &) = delete;
+    explicit CItems(CMenu &oOwner) : oHost(oOwner)
+    {
+    }
+
+    struct SPreviewMotion
+    {
+        string sText;
+        int iFrame = -1;
+        float fSeconds = 0;
+        int iDraws = 0;
+        float fOffset = 0, fRetreat = 0, fReturned = 0;
     };
+
+    std::map<string, SPreviewMotion> mPreviews;
+    std::map<string, CTween> mTweens;
+    int iLastSweep = 0;
+    void ChoicePreview(
+        SBox rcArea,
+        const string &sKey,
+        const string &sText,
+        Color clrTint,
+        float fSize,
+        bool bHovered,
+        float fAlign = 0,
+        float fStretch = 1);
+    void ScrollText(SBox rcArea, const string &sText, Color clrTint, float fSize, float fWidth, float fOffset, float fStretch = 1);
+    void Describe(SBox rcAnchor, const SSetting &oSetting, bool bCompact);
+    static int Minimum(const SSetting &oSetting);
+    void DrawMark(ImVec2 vCenter, float fScale, bool bWatermark);
+    void DrawSettingIcon(
+        ImDrawList *pDraw, const SSetting &oField, float fLeft, float fCenterY, float fScale, float fAlpha, Color clrInk);
+    void FieldBox(SBox rcArea, float fHover = 0);
+    void OpenChoices(SBox rcAnchor, const SSetting &oSetting, bool bCompact);
+    void OpenPalette(SBox rcArea, SSetting oSetting);
 
   public:
+    // A borrowed pointer is valid for the owning menu's lifetime.
+    [[nodiscard]] static CItems *Mark(CMenu &oMenu) noexcept;
+    // Legacy access owns the default menu. It never redirects to another open menu.
     static shared_ptr<CItems> Mark();
     CItems(const CItems &) = delete;
     CItems &operator=(const CItems &) = delete;
-    void FinishNumber(bool cancel);
-    float Animate(const string &id, float target, float speed = 16, float initial = 0);
-    ImVec2 Pos(float x, float y) const;
-    Box HintBounds(Box anchor, float width, float height, float gap = 19) const;
+    void FinishNumber(bool bCancel);
+    float Animate(const string &sId, float fTarget, float fSpeed = 16, float fInitial = 0);
+    float Ease(const string &sId, float fTarget, float fInitial = 0, float fDuration = .2f, float *pPrevious = nullptr);
+    ImVec2 Pos(float fX, float fY) const;
+    SBox HintBounds(SBox rcAnchor, float fWidth, float fHeight, float fGap = 19) const;
     void DrawHints();
-    void Clip(Box r);
+    void Clip(SBox rcArea);
     void EndClip();
-    void Fill(Box r, Color c, float radius = 0);
-    void PaintChip(Box r, Color color, float radius, Color end);
-    void PaintChip(Box r, Color color, float radius) { PaintChip(r, color, radius, color); }
-    void Border(Box r, float radius = 7, Color c = Line);
-    void Panel(Box r, float radius = 18, Color c = Card);
-    void Shadow(Box r, float radius, Color c = Rgb(0, 135), int width = 14);
-    void Dot(float x, float y, float r, Color color);
-    void HotkeysGlyph(float left, float cy, float z, Color marker)
+
+    class CClipScope
     {
-        float first = cy - 6.5f * z;
-        Dot(left + 1.5f * z, first, 1.65f * z, marker);
-        Fill({left + z, first, 1.5f * z, 11 * z}, marker, z);
-        Fill({left + 5 * z, first - .5f * z, 11 * z, 2 * z}, marker, z);
-        for (float y : {first + 5.5f * z, first + 10.5f * z})
+        CItems &oItems;
+
+      public:
+        CClipScope(CItems &oOwner, SBox rcRegion) : oItems(oOwner)
         {
-            Fill({left + z, y - z, 4 * z, 2 * z}, marker, z);
-            Dot(left + 5.5f * z, y, 1.65f * z, marker);
-            Fill({left + 9 * z, y - z, 7 * z, 2 * z}, marker, z);
+            oItems.Clip(rcRegion);
         }
-    }
-    void Rule(float x, float y, float w);
-    void Gradient(Box r, Color left, Color right, float radius = 0, bool vertical = false);
-    void Text(float x, float cy, const string &text, Color color = Ink, float size = 22, float align = 0, ImFont *font = nullptr, float max = 0);
-    void Literal(float x, float cy, const string &s, Color c = Ink, float size = 22, float align = 0, ImFont *f = nullptr, float max = 0)
+
+        CClipScope(const CClipScope &) = delete;
+        CClipScope &operator=(const CClipScope &) = delete;
+
+        ~CClipScope()
+        {
+            oItems.EndClip();
+        }
+    };
+
+    void Fill(SBox rcArea, Color clrFill, float fRadius = 0);
+    void PaintChip(SBox rcArea, Color clrStart, float fRadius, Color clrEnd);
+
+    void PaintChip(SBox rcArea, Color clrFill, float fRadius)
     {
-        bLiteral = true;
-        Text(x, cy, s, c, size, align, f, max);
-        bLiteral = false;
+        PaintChip(rcArea, clrFill, fRadius, clrFill);
     }
-    float Width(const string &text, float size = 22, ImFont *font = nullptr);
-    void Monogram(float x, float y);
-    void Icon(float x, float cy, int glyph, Color color = Ink, float size = 16);
-    void Picture(const string &key, Box r, Color tint = 0xffffffff);
-    bool Hover(Box r) const;
-    bool Click(Box r, int button = 0);
-    bool Drag(Box r, const string &id);
-    bool Button(Box r, const string &id, const string &text = "", int glyph = 0, Color color = Ink, bool selected = false);
-    bool Tool(float x, float y, int glyph, string hint, Color color = Ink);
-    bool Input(Box r, const string &id, string &text, const string &hint = "", bool focus = false, int flags = 0);
-    float Scroller(const string &id, Box view, float total);
-    void ChoicesPane(Popup &popup);
-    void FavoritesPane(Popup &p);
-    bool Tap(Box r);
-    float GroupBox(Box frame, const Group &group, const string &prefix = {});
-    void Row(Box r, Setting value, bool compact = false);
-    void SwitchAt(Box r, const string &key, bool value);
-    void Bar(Box r, const Setting &field, bool compact);
-    void SwatchAt(Box r, Setting field, bool gradient = false);
-    void Drop(Box r, Setting value);
-    void Palette(Popup &popup);
-    void Skybox(Popup &p);
-    void Marquee(Box area, const string &text, Color tint, float size, float seconds);
-    int Value(const Setting &field);
-    int &Base(const Setting &field);
-    string Display(const Setting &field, int value);
+
+    void Border(SBox rcArea, float fRadius = 7, Color clrStroke = CTheme::clrLine);
+    void Panel(SBox rcArea, float fRadius = 18, Color clrBackground = CTheme::clrCard);
+    void Shadow(SBox rcArea, float fRadius, Color clrShadow = CColor::Rgb(0, 135), int iWidth = 14);
+
+    void Dot(float fX, float fY, float fRadius, Color clrFill);
+    void HotkeysGlyph(float fLeft, float fCenterY, float fHudScale, Color clrMarker);
+    void Rule(float fX, float fY, float fWidth);
+    void Gradient(SBox rcArea, Color clrStart, Color clrEnd, float fRadius = 0, bool bVertical = false);
+
+    void Text(
+        float fX,
+        float fCenterY,
+        const string &sText,
+        Color clrText = CTheme::clrInk,
+        float fSize = 22,
+        float fAlign = 0,
+        ImFont *pFont = nullptr,
+        float fMax = 0);
+
+    void Literal(
+        float fX,
+        float fCenterY,
+        const string &sText,
+        Color clrText = CTheme::clrInk,
+        float fSize = 22,
+        float fAlign = 0,
+        ImFont *pFont = nullptr,
+        float fMax = 0)
+    {
+        const CScopedValue oLiteral(bLiteral, true);
+
+        Text(fX, fCenterY, sText, clrText, fSize, fAlign, pFont, fMax);
+    }
+
+    float Width(const string &sText, float fSize = 22, ImFont *pFont = nullptr);
+    void Monogram(float fX, float fY);
+    void Monogram(float fX, float fY, float fWatermarkScale);
+    void Icon(float fX, float fCenterY, int iGlyph, Color clrTint = CTheme::clrInk, float fSize = 16);
+    void Picture(const string &sKey, SBox rcArea, Color clrTint = 0xffffffff);
+    bool Hover(SBox rcArea) const;
+    bool Click(SBox rcArea, int iButton = 0);
+    bool Drag(SBox rcArea, const string &sId);
+    bool Button(
+        SBox rcArea,
+        const string &sId,
+        const string &sText = "",
+        int iGlyph = 0,
+        Color clrTint = CTheme::clrInk,
+        bool bSelected = false);
+    bool Tool(float fX, float fY, int iGlyph, string sHint, Color clrTint = CTheme::clrInk);
+    bool Input(SBox rcArea, const string &sId, string &sText, const string &sHint = "", bool bFocus = false, int iFlags = 0);
+    float Scroller(const string &sId, SBox rcView, float fContentHeight);
+    void ChoicesPane(SPopup &oPopup);
+    void FavoritesPane(SPopup &oPopup);
+
+    bool Tap(SBox rcArea);
+
+    float DrawColumn(SBox rcFrame, std::span<const SGroup> vGroups, const string &sPrefix = {});
+    float GroupBox(SBox rcFrame, const SGroup &oGroup, const string &sPrefix = {});
+    void Row(SBox rcArea, SSetting oSetting, bool bCompact = false);
+    void SwitchAt(SBox rcArea, const string &sKey, bool bOn);
+    void Bar(SBox rcArea, const SSetting &oSetting, bool bCompact, float fTextOffset = 0);
+    void SwatchAt(SBox rcArea, SSetting oSetting, bool bGradient = false);
+    float Drop(SBox rcArea, const SSetting &oSetting, bool bMain = false);
+
+    void FitPalette(SPopup &oPopup);
+    void Palette(SPopup &oPopup);
+    void Skybox(SPopup &oPopup);
+    void Marquee(SBox rcArea, const string &sText, Color clrTint, float fSize, float fSeconds);
+
+    int Value(const SSetting &oSetting);
+    int &Base(const SSetting &oSetting);
+    string Display(const SSetting &oSetting, int iValue);
 };

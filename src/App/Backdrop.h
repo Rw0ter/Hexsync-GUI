@@ -1,4 +1,11 @@
 #pragma once
+
 #include "Render/Graphics.h"
 
-void DrawBackdrop(CGraphics &graphics, ImVec2 size);
+class CBackdrop final
+{
+    CBackdrop() = delete;
+
+  public:
+    static void Draw(CGraphics &oGraphics, ImVec2 vSize);
+};
